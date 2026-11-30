@@ -295,6 +295,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     briefSwitch: '任务卡', briefSwitchHint: '模型把你消息里的目标、约束和验收标准整理成「本次任务」卡，附上原话出处并标出推断的部分。核对后可把原话移出模型上下文，原话不会删除。',
     cardLast: '上次：{action}', cardNeeds: '先填写：{names}', cardReplyFailed: '未能把选择发送给模型，请直接在对话里告诉它。',
     settingsTabs: '设置模块', settingsTabBasic: '基础设置', settingsTabSkills: 'Skill 管理', settingsTabCards: '卡片功能管理',
+    subagentDirectSwitch: '子代理直聊提示', subagentDirectSwitchHint: '在子代理对话里显示「你的话会同步给主代理」提示行。关闭后只隐藏这行提示，直接对话功能不受影响。',
     modesSection: '模式',
     cardsSection: "卡片",
     skillsSection: "Skill 管理",
@@ -543,6 +544,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     briefSwitch: 'Task brief', briefSwitchHint: "The model files the goals, constraints and acceptance criteria in your messages into a Task brief card, quoting your words and marking what it inferred. Once checked, your messages can leave the model's context; they are never deleted.",
     cardLast: 'Last: {action}', cardNeeds: 'Fill in first: {names}', cardReplyFailed: 'Could not send the choice to the model; tell it in the conversation instead.',
     settingsTabs: 'Settings modules', settingsTabBasic: 'Basic', settingsTabSkills: 'Skills', settingsTabCards: 'Cards',
+    subagentDirectSwitch: 'Subagent direct-chat note', subagentDirectSwitchHint: 'Show the "your words reach the parent" note in subagent conversations. Turning it off hides only the note; direct chat keeps working.',
     modesSection: 'Modes',
     cardsSection: "Cards",
     skillsSection: "Skills",
@@ -1182,9 +1184,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
     return typeof localized === 'string' && localized !== '' && localized !== key ? localized : row.description;
   }
 
-  function DirectNote({ useProjection, t }) {
+  function DirectNote({ useProjection, form, t }) {
+    const enabled = useFormValue(form, 'subagentDirect') !== false;
     const cards = projectionValue(useProjection, 'deepPtcCards');
-    return cards?.delegated ? h('p', { className: 'dpt-direct', role: 'note' }, t('delegatedDirect')) : null;
+    return enabled && cards?.delegated ? h('p', { className: 'dpt-direct', role: 'note' }, t('delegatedDirect')) : null;
   }
 
   function AssignmentCard({ node, t }) {
@@ -2705,7 +2708,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       h('section', { 'aria-label': t('environment') },
         form ? h(Card, { form, t }) : h('p', { className: 'dpt-side-note' }, t('readOnly'))),
       h('section', { 'aria-label': t('modesSection') }, h('h3', null, t('modesSection')),
-        h(ToggleRow, { form, t, setting: 'deepSleep', labelKey: 'sleepSwitch', hintKey: 'sleepSwitchHint' })),
+        h(ToggleRow, { form, t, setting: 'deepSleep', labelKey: 'sleepSwitch', hintKey: 'sleepSwitchHint' }),
+        h(ToggleRow, { form, t, setting: 'subagentDirect', labelKey: 'subagentDirectSwitch', hintKey: 'subagentDirectSwitchHint' })),
       h('section', { 'aria-label': t('soundSection') }, h('h3', null, t('soundSection')),
         h(ToggleRow, { form, t, setting: 'notifySound', labelKey: 'noticeSound', hintKey: 'noticeSoundHint' }),
         h(ToggleRow, { form, t, setting: 'notifyDone', labelKey: 'noticeDone', hintKey: 'noticeDoneHint' }),
@@ -2892,7 +2896,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         // In a subagent's conversation: what the user writes here also reaches the parent.
         child.slots.inject('conversation.input.dock', () => child.slots.register({
           name: 'conversation.input.dock', id: 'deep-ptc-direct', order: 6, locale: 'deep-ptc',
-        }, props => h(LocalizedSlot, { ...props, component: DirectNote })));
+        }, props => h(LocalizedSlot, { ...props, form, component: DirectNote })));
         child.slots.inject('conversation.session.header.actions', () => child.slots.register({
           name: 'conversation.session.header.actions', id: 'deep-ptc-project-sync',
           inject: sessionId => ({ sessionId, refresh: () => runProjectCommand(child, sessionId, { op: 'refresh' }) }),
