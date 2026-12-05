@@ -81,7 +81,9 @@ function standInHost(record, owner) {
     skills: { register: registration => { record.skills.push({ owner, registration }); return done; }, list: () => [] },
     settings: { configure: () => done },
   };
-  const service = name => services[name] ?? (services[name] = anything());
+  // A default DSH: the experimental bundles (Timeline, execution environments) are off.
+  const ABSENT = new Set(['timeline', 'toolEnvironments']);
+  const service = name => ABSENT.has(name) ? undefined : services[name] ?? (services[name] = anything());
   const ctx = new Proxy({
     // An error the plugin logs (a preset that could not be built, a layer that crashed) is part of the contract.
     logger: { info: done, warn: done, error: (...args) => record.failures.push(`${owner}: logged error: ${format(...args)}`), debug: done },
@@ -90,7 +92,7 @@ function standInHost(record, owner) {
     effect: (fn) => { try { const dispose = fn(); return typeof dispose === 'function' ? dispose : done; } catch (error) { record.failures.push(`${owner}: effect: ${error.message}`); return done; } },
     on: (name) => { record.hooks.add(name); return done; },
     emit: done,
-    inject: (names, callback) => { try { callback(ctx); } catch (error) { record.failures.push(`${owner}: inject ${names}: ${error.message}`); } },
+    inject: (names, callback) => { if (names.some(name => ABSENT.has(name))) return done; try { callback(ctx); } catch (error) { record.failures.push(`${owner}: inject ${names}: ${error.message}`); } },
     plugin: (plugin, config) => {
       let result;
       try { result = Promise.resolve(typeof plugin === 'function' ? plugin(ctx, config) : plugin?.apply?.(ctx, config)); }

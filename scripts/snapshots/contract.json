@@ -4685,13 +4685,6 @@
       "required": null
     },
     {
-      "name": "deep-ptc:timeline",
-      "owner": "index",
-      "order": 10198.5,
-      "interpolate": false,
-      "required": null
-    },
-    {
       "name": "deep-ptc:tool-compatibility",
       "owner": "tool-compatibility",
       "order": 10194,

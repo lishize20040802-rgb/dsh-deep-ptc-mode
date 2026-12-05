@@ -48,6 +48,7 @@ ${DARK} .dpt-card{--dpt-card-fill:var(--dsw-static-neutral-850,#1a1f29)}
 .dpt-in-panel:not([data-dpt-panel]) .dpt-side-label{position:relative;align-items:center;height:24px;margin:-24px 28px 0 0;pointer-events:none}
 .dpt-in-panel:not([data-dpt-panel]) .dpt-side-label :is(button,a,input,select,[tabindex]){pointer-events:auto}
 [data-session-panel]:has([data-dpt-panel]) :is([data-session-panel-section="subagents"],[data-session-panel-section="background-jobs"]){display:none}
+[data-session-panel]:has([data-session-panel-environment]) [data-session-panel-section="deep-ptc-ssh"]{display:none}
 .dpt-side-section+.dpt-side-section{border-top:1px solid var(--dpt-line);padding-top:10px}
 .dpt-side-agents{padding-left:8px;padding-right:8px}
 .dpt-side-agents .dpt-agents-list{display:flex;flex-direction:column;gap:4px;padding:2px 0;max-height:min(42vh,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border-radius:8px}
