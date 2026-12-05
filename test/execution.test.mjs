@@ -66,7 +66,7 @@ test('macOS Zsh uses an explicit native binary and preserves source literally', 
 
 test('environment selection isolates executors and leaves every other official tool intact', () => {
   const before = structuredClone(template);
-  const upstream = loadOfficialPreset({ presetPath: new URL('fixtures/ptc-0.2.2-rc.1.patch.yml', import.meta.url) }).preset;
+  const upstream = loadOfficialPreset({ presetPath: new URL('fixtures/ptc-0.2.3-alpha.4.patch.yml', import.meta.url) }).preset;
   for (const platform of ['win32', 'darwin', 'linux']) for (const environment of availableEnvironments(platform)) {
     const shellExecutable = platform === 'win32' && environment === 'bash' ? 'C:/niubash/bash.exe' : '';
     const preset = configuredPreset(upstream, { environment, wslDistribution: 'Ubuntu', shellExecutable }, platform);
@@ -81,11 +81,11 @@ test('environment selection isolates executors and leaves every other official t
 });
 
 test('official composition changes are inherited instead of tripping a drift gate', () => {
-  const upstream = parseOfficialPreset(readFileSync(new URL('fixtures/ptc-0.2.2-rc.1.patch.yml', import.meta.url), 'utf8'));
+  const upstream = parseOfficialPreset(readFileSync(new URL('fixtures/ptc-0.2.3-alpha.4.patch.yml', import.meta.url), 'utf8'));
   const { preset, report } = deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '' }, 'win32');
   assertDerivation(upstream, preset, { environment: 'wsl' });
   assert.equal(JSON.stringify(preset.plugins).includes('dsh-tool-subagent-control/list-agents'), false);
-  assert.ok(preset.plugins.some(row => row.name === '@deepseek-ai/dsh-tool-executor-ptc'), 'new official executor inherited');
+  assert.ok(preset.plugins.some(row => row.name === '@deepseek-ai/dsh-tool-registry-ptc'), 'new official PTC registry inherited');
   assert.deepEqual(report.replacedShellRows.sort(), ['tool-bash (@deepseek-ai/dsh-tool-bash)', 'tool-pwsh (@deepseek-ai/dsh-tool-pwsh)']);
   assert.deepEqual(report.wrapped.sort(), ['tool-ask-user (@deepseek-ai/dsh-tool-ask-user)', 'tool-jobs (@deepseek-ai/dsh-tool-jobs)']);
 

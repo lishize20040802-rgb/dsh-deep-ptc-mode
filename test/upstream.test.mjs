@@ -9,15 +9,15 @@ import { loadCreativePreset, loadOfficialPreset, OFFICIAL_PRESET_SPECIFIER, pars
 import { assertDerivation, assertPeerCoverage, requiredPeerPackages } from '../scripts/check.mjs';
 
 const fixtureUrl = name => new URL(`fixtures/${name}`, import.meta.url);
-const current = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.2-rc.1.patch.yml'), 'utf8'));
+const current = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.3-alpha.4.patch.yml'), 'utf8'));
 const older = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.1-rc.3.patch.yml'), 'utf8'));
 const derive = (upstream, overrides = {}) => deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '', ...overrides }, 'win32');
 
 test('loads the shipped declaration from a file and reports its source', () => {
-  const loaded = loadOfficialPreset({ presetPath: fileURLToPath(fixtureUrl('ptc-0.2.2-rc.1.patch.yml')) });
+  const loaded = loadOfficialPreset({ presetPath: fileURLToPath(fixtureUrl('ptc-0.2.3-alpha.4.patch.yml')) });
   assert.equal(loaded.preset.id, 'ptc');
   assert.ok(Array.isArray(loaded.preset.plugins) && loaded.preset.plugins.length > 10);
-  assert.match(loaded.source, /ptc-0\.2\.2-rc\.1\.patch\.yml$/u);
+  assert.match(loaded.source, /ptc-0.2.3-alpha.4.patch.yml$/u);
 });
 
 test('honours the diagnostic preset-path override', () => {
@@ -144,7 +144,8 @@ test('default derivation is unchanged, and plugin lab copies only rows the creat
   assert.ok(lab.plugins.some(row => row.name === 'dsh-deep-ptc-mode/lab'));
   const skillProviders = lab.plugins.filter(row => row.id.startsWith('skill-filesystem'));
   assert.equal(skillProviders.length, 1);
-  assert.deepEqual(skillProviders[0].config.customSkillDirs, [join('C:/presets', 'cordis', 'skills')]);
+  const officialDirs = upstream.plugins.find(row => row.id === 'skill-filesystem')?.config?.customSkillDirs ?? [];
+  assert.deepEqual(skillProviders[0].config.customSkillDirs, [...officialDirs, join('C:/presets', 'cordis', 'skills')]);
 });
 
 test('the creative row is independent of project cards and absent in safe mode', () => {
@@ -160,7 +161,7 @@ test('the creative row is independent of project cards and absent in safe mode',
 });
 
 test('reads the official executors from the base deployment declaration', () => {
-  const executors = parseOfficialExecutors(readFileSync(fixtureUrl('base-0.2.2-rc.1.patch.yml'), 'utf8'));
+  const executors = parseOfficialExecutors(readFileSync(fixtureUrl('base-0.2.3-alpha.4.patch.yml'), 'utf8'));
   assert.deepEqual(executors, {
     bash: { name: '@deepseek-ai/dsh-bash-sandbox', config: { timeoutMs: 60000 } },
     pwsh: { name: '@deepseek-ai/dsh-pwsh-sandbox' },
