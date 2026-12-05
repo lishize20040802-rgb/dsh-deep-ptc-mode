@@ -318,6 +318,23 @@ Write a tailored question for each proposed task item. When you can draft multip
 (empty)
 ````
 
+<!-- piece: Section deep-ptc:timeline (index) — deep-ptc -->
+````text
+## Task brief and Timeline
+Timeline is on in this conversation. Its tree is the skeleton of the work and the task brief fills it in: when the user confirms a goal of the brief, the host adds it to the brief's tree as a root task (G1 becomes g1). Break each goal down under its node with timeline_tasks and keep progress there; do not start another tree for the brief's task. Constraints, acceptance criteria and context live in the brief only: never copy them into task titles, descriptions, notes or details. Goal nodes change only through the brief: file a new goal with task_brief update, reword, revoke or replace one with task_brief action=change; the user confirms on a card and the tree follows.
+Cards show the plan: give a progress or steps block task: "<task id>" and the host fills it from that task's children; give a ui_card task: "<task id>" to name the task it is about. When a goal's node is done, verify its acceptance items, mark them done in the brief and show the result in a ui_card with a progress block. When delegating, pass the subagent its task ids with task_brief assign tasks: [...].
+````
+
+<!-- piece: Section deep-ptc:timeline (index) — subagent -->
+````text
+(empty)
+````
+
+<!-- piece: Section deep-ptc:timeline (index) — ptc -->
+````text
+(empty)
+````
+
 <!-- piece: Section deep-ptc:tool-compatibility (tool-compatibility) — deep-ptc -->
 ````text
 ## Efficient tool cooperation
@@ -1223,6 +1240,13 @@ File the user's goals, constraints, acceptance criteria, context and open questi
         }
       }
     },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "assign, while Timeline is on: the task ids this assignment covers; the child receives them with the tree id."
+    },
     "child": {
       "type": "string",
       "description": "assign: name or id of your continuable direct subagent. Give a concrete goal and include scope limits and acceptance checks when relevant."
@@ -1401,6 +1425,10 @@ Post or update a card in the conversation: a header, up to 6 blocks (display: st
     "subtitle": {
       "type": "string",
       "description": "One line under the title."
+    },
+    "task": {
+      "type": "string",
+      "description": "While Timeline is on: the task id this card is about; the host names it in the subtitle."
     },
     "icon": {
       "type": "string",
@@ -1637,6 +1665,10 @@ Post or update a card in the conversation: a header, up to 6 blocks (display: st
           },
           "step": {
             "type": "number"
+          },
+          "task": {
+            "type": "string",
+            "description": "progress/steps, while Timeline is on: a task id; the host fills items from its children."
           }
         }
       },

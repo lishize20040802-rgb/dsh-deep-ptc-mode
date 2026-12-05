@@ -5,5 +5,6 @@
   "interventionRuntime": "intervention.mjs",
   "projectRuntime": "project-context.mjs",
   "sleepRuntime": "deep-sleep.mjs",
+  "timelineRuntime": "timeline-bridge.mjs",
   "virtualRuntime": "virtual-dsh.mjs"
 }

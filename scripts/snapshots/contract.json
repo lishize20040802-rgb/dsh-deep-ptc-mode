@@ -669,6 +669,8 @@
     ],
     "terminal.mjs:inject": [],
     "terminal.mjs:name": "deep-ptc-terminal",
+    "timeline-bridge.mjs:GOAL_EDIT_REFUSED": "Goal nodes (g1, g2, …) mirror the confirmed goals of the task brief, and only the user changes those. Put new work under a goal (parent: \"g1\"). To add a goal, file it with task_brief update; to reword, revoke or replace one, use task_brief action=change. The user confirms on a card and the tree follows.",
+    "timeline-bridge.mjs:TIMELINE_GUIDANCE": "## Task brief and Timeline\nTimeline is on in this conversation. Its tree is the skeleton of the work and the task brief fills it in: when the user confirms a goal of the brief, the host adds it to the brief's tree as a root task (G1 becomes g1). Break each goal down under its node with timeline_tasks and keep progress there; do not start another tree for the brief's task. Constraints, acceptance criteria and context live in the brief only: never copy them into task titles, descriptions, notes or details. Goal nodes change only through the brief: file a new goal with task_brief update, reword, revoke or replace one with task_brief action=change; the user confirms on a card and the tree follows.\nCards show the plan: give a progress or steps block task: \"<task id>\" and the host fills it from that task's children; give a ui_card task: \"<task id>\" to name the task it is about. When a goal's node is done, verify its acceptance items, mark them done in the brief and show the result in a ui_card with a progress block. When delegating, pass the subagent its task ids with task_brief assign tasks: [...].",
     "tool-catalog.mjs:DIRECTORY_TOOL": "deep_ptc_tools",
     "tool-catalog.mjs:RESET_COMMAND": "deep-ptc-reset-tools",
     "tool-catalog.mjs:STATE_EVENT": "plugin:dsh-deep-ptc-mode/tool-state",
@@ -4679,6 +4681,13 @@
       "name": "deep-ptc:task-brief",
       "owner": "index",
       "order": 10198,
+      "interpolate": false,
+      "required": null
+    },
+    {
+      "name": "deep-ptc:timeline",
+      "owner": "index",
+      "order": 10198.5,
       "interpolate": false,
       "required": null
     },
