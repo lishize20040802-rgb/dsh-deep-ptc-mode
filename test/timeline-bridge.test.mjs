@@ -23,7 +23,12 @@ test('confirmed goals become root tasks; rewording and revoking follow; pending 
     { id: 'g1', title: 'Export the report as Word', note: 'Reworded on the task brief card' },
     { id: 'g2', status: 'retired', subtree: true, note: 'Revoked on the task brief card' },
   ]);
-  assert.deepEqual(goalPatches(brief([]), tree), [], 'a completed brief leaves its tree alone');
+  const noted = { tasks: [task('g1', 'Export the report as PDF', { description: 'Task brief G1' }), task('g1-a', 'Render', { parent: 'g1', description: '' })] };
+  assert.deepEqual(goalPatches(brief([goal('G2', 'Other')]), noted).at(-1), { id: 'g1', status: 'retired', subtree: true, note: 'Revoked on the task brief card' },
+    'a goal deleted from the card retires its node');
+  assert.deepEqual(goalPatches(brief([]), tree), [], 'a tree without goal nodes of this brief is left alone');
+  assert.deepEqual(goalPatches(brief([goal('G1', '导出为 Word')]), { tasks: [task('g1', '导出为 PDF')] }), [{ id: 'g1', title: '导出为 Word', note: '已在任务卡上改写' }],
+    'notes follow the language of the user’s words');
   assert.equal(treeMark(brief([], { since: 41 })), 'Deep PTC task brief after m41');
 });
 
@@ -150,4 +155,13 @@ test('a conversation in another mode is untouched, and a sync without a live age
   assert.equal(await idle.hooks.get('agent/pre-step')({ agent: idle.agent }, async () => 'decision'), 'decision');
   await idle.settle();
   assert.deepEqual(idle.calls.map(call => call.name), ['timeline_tree', 'timeline_tasks']);
+});
+
+test('the bridge is installed where the host pipeline can run Timeline\'s tools', async () => {
+  // The pipeline reads ctx.tools: without `tools` in the inject list every sync fails at run time
+  // (found on 0.2.3-alpha.4), and no stand-in context catches it.
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../lib/index.mjs', import.meta.url), 'utf8');
+  const [, services] = source.match(/ctx\.inject\(\[([^\]]*)\], child => installTimelineBridge/u) ?? [];
+  assert.deepEqual(services?.split(',').map(name => name.trim().replace(/'/gu, '')).sort(), ['systemPrompt', 'timeline', 'tools']);
 });
