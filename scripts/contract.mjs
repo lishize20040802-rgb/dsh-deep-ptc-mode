@@ -70,7 +70,8 @@ function standInHost(record, owner) {
     },
     tools: {
       register: definition => { record.tools.push({ owner, definition }); return done; },
-      get: () => undefined, definitions: () => [], list: () => [], guard: () => done, restrict: () => done,
+      include: registry => { for (const definition of registry.getAll?.() ?? []) record.tools.push({ owner, definition }); return done; },
+      get: () => undefined, getAll: () => [], guard: () => done, restrict: () => done,
     },
     commands: { register: definition => { record.commands.push({ owner, definition }); return done; } },
     sessionProjections: {
@@ -124,7 +125,7 @@ const AUDIENCES = ['deep-ptc', 'subagent', 'ptc'];
 async function render(text, agent) {
   if (typeof text === 'string') return text;
   if (typeof text !== 'function') return `<${typeof text}>`;
-  try { const value = await text({ agent, scope: agent, toolSet: undefined }); return typeof value === 'string' ? value : JSON.stringify(value); }
+  try { const value = await text({ agent, scope: agent }); return typeof value === 'string' ? value : JSON.stringify(value); }
   catch (error) { return `<error: ${error.message}>`; }
 }
 
@@ -135,7 +136,7 @@ const HOST_STUBS = {
   '@deepseek-ai/dsh-llm': 'export function createUserMessage(message) { return message; }',
   '@deepseek-ai/dsh-scope': 'export function scopeTarget() { return undefined; }',
   '@deepseek-ai/dsh-skill': 'export function isModelInvocable() { return true; }',
-  '@deepseek-ai/dsh-tools/pipeline': 'export {};',
+  '@deepseek-ai/dsh-tools/pipeline': 'export class AgentToolRegistry { tools = []; register(tool) { this.tools.push(tool); return () => {}; } getAll() { return this.tools; } set() {} }',
 };
 const OFFICIAL_TOOL = /^@deepseek-ai\/dsh-tool-[\w-]+$/u;
 

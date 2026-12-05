@@ -12,8 +12,7 @@ function setup() {
   const official = markOfficialTool(def('read', 'Read files'), 'installed official module');
   const extension = { ...def('better_read', 'Read files quickly'), deepPtc: { provider: 'example-plugin' } };
   const live = new Map([[official.name, official], [extension.name, extension]]);
-  const tools = { get: (name, agent, admitted) => !admitted || admitted.has(name) ? live.get(name) : undefined,
-    definitions: (agent, admitted) => [...live.values()].filter(d => !admitted || admitted.has(d.name)) };
+  const tools = { get: name => live.get(name), definitions: () => [...live.values()] };
   const session = {}, agent = { session }, logs = [];
   let durable = blankState();
   const storage = { read: s => s === session ? durable : blankState(), write: (s, state) => { assert.equal(s, session); logs.push(state); durable = state; } };
@@ -86,7 +85,6 @@ test('search first returns extensions, then admitted official equivalents after 
   f.state.observe(f.call(), broken);
   const result = f.state.search(f.agent, { query: 'read' });
   assert.equal(result.layer, 'official'); assert.equal(result.results[0].name, 'read');
-  assert.equal(f.state.search(f.agent, { query: 'read' }, new Set()).total, 0);
 });
 test('schemas are disclosed only after selection; unavailable capabilities never become callable', () => {
   const f = setup();
@@ -96,7 +94,6 @@ test('schemas are disclosed only after selection; unavailable capabilities never
   assert.deepEqual(f.state.sdkDefinitions(f.agent).map(d => d.name), ['read', 'better_read']);
   f.state.reset(f.agent);
   assert.deepEqual(f.state.sdkDefinitions(f.agent).map(d => d.name), ['read']);
-  assert.equal(f.state.load(f.agent, ['better_read'], new Set(['read'])).loaded.length, 0);
   f.live.set('huge', def('huge', 'x'.repeat(20000)));
   assert.equal(f.state.load(f.agent, ['huge']).loaded.length, 0, 'never truncate an executable schema');
   assert.ok(f.state.sdkDefinitions(f.agent).some(def=>def.name==='huge'), 'oversized schema is selected for full SDK disclosure');
@@ -397,7 +394,8 @@ test('stale persisted official marks cannot affect any official tool operation',
  const f=setup(); f.storage.write(f.session,{...blankState(),blocked:[{name:'read',provider:'old mistake',kind:'failure'}],report:{turn:1,tools:[{name:'read',provider:'old mistake',kind:'failure'}]}});
  assert.equal(f.state.guard({agent:f.agent,name:'read'}),undefined);
  assert.ok(f.state.sdkDefinitions(f.agent).some(d=>d.name==='read'));
- assert.ok(f.state.search(f.agent,{query:'read'},new Set(['read'])).results.some(d=>d.name==='read'));
+ f.live.delete('better_read'); // with no extension the search falls through to the official layer
+ assert.ok(f.state.search(f.agent,{query:'read'}).results.some(d=>d.name==='read'));
  assert.equal(f.state.load(f.agent,['read']).loaded.length,1);
  assert.equal(f.state.status(f.agent).blocked.length,0);
  assert.equal(f.state.status(f.agent).report.tools.length,0);

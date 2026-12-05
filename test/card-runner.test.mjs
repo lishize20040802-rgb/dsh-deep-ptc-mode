@@ -10,13 +10,17 @@ test('card commands enter the host pipeline with the owning session and obey the
   const signal = new AbortController().signal;
   const invocation = { agent, signal, commandId: 'button-1', command: 'pwd', description: 'Show working directory' };
   let names = ['bash'];
-  const ctx = { tools: { definitions(scope) { assert.equal(scope, agent); return names.map(name => ({ name })); } } };
+  // Under the PTC root the shell tools are bindings: the registrations the agent's scope sees.
+  const ctx = { tools: { registrations: { getAll(scope) { assert.equal(scope, agent); return names.map(name => ({ name })); } },
+    registered: name => names.includes(name) ? { name } : undefined } };
   let result = { value: { kind: 'foreground', exitCode: 0 } };
-  class ToolExecutionPipeline { constructor(context) { assert.equal(context, ctx); } }
+  class ToolExecutionPipeline { constructor(context, source) { assert.equal(context, ctx); this.source = source; } }
   const load = async () => ({
     ToolExecutionPipeline,
     executeToolBatch: async (input, pipeline) => {
       assert.ok(pipeline instanceof ToolExecutionPipeline);
+      assert.deepEqual(pipeline.source.get('bash', agent), { name: 'bash' }, 'calls resolve as bindings');
+      assert.equal(input.maxParallelToolCalls, 1);
       assert.equal(input.agent, agent);
       assert.equal(input.signal, signal);
       assert.equal(input.calls[0].name, 'bash');
