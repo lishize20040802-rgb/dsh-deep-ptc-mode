@@ -62,15 +62,14 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolSta
     }
   }
 
-  function DeepPtcPanel({ sessionId, useSessions, useProjection, useJobs, watchJobs, reset, reply, runProject, runVirtual, runCreative, runSleep, form, inline, t }) {
+  // The subagent rows, ticking while one runs. Always present in Deep PTC, one line while empty: a
+  // first subagent fills the section instead of inserting it and pushing the sections below down.
+  function AgentsSection({ sessionId, useSessions, t }) {
     const sessions = typeof useSessions === 'function' ? useSessions(state => state) : undefined;
-    const preset = projectionValue(useProjection, 'agentPreset');
-    const activity = projectionValue(useProjection, 'deepPtcActivity');
     const [now, setNow] = React.useState(() => Date.now());
-    const deep = preset === 'deep-ptc';
     const rowsRef = React.useRef({ at: 0, rows: [] });
-    if (deep && now - rowsRef.current.at >= 400) rowsRef.current = { at: now, rows: subagentRows(sessions, sessionId, now) };
-    const rows = deep ? rowsRef.current.rows : [];
+    if (now - rowsRef.current.at >= 400) rowsRef.current = { at: now, rows: subagentRows(sessions, sessionId, now) };
+    const rows = rowsRef.current.rows;
     const running = rows.filter(row => row.state === 'running').length;
     React.useEffect(() => {
       if (running === 0) return undefined;
@@ -78,35 +77,55 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolSta
       return () => clearInterval(timer);
     }, [running > 0]);
     const stateText = row => row.state === 'running' ? t('agentRunning') : row.state === 'completed' ? t('agentCompleted') : row.state === 'external' ? t('agentExternal') : t('agentIdle');
+    return h('section', { className: 'dpt-side-section dpt-side-agents', 'aria-label': t('agentsTitle'), 'data-compact': rows.length ? undefined : '' },
+      h('div', { className: 'dpt-side-label' }, h('span', null, t('agentsTitle')),
+        h('span', { className: 'dpt-side-hint' }, rows.length === 0 ? t('sideNone')
+          : [running ? tf(t, 'jobsRunningCount', { count: running }) : '', tf(t, 'agentsCount', { count: rows.length })].filter(Boolean).join(' · '))),
+      rows.length ? h('ol', { className: 'dpt-agents-list' }, ...rows.map(row =>
+        h('li', { key: row.id }, h('button', { type: 'button', className: 'dpt-agent', 'data-state': row.state,
+          'aria-label': `${row.label} · ${stateText(row)}`, style: { '--dpt-depth': row.depth },
+          disabled: row.state === 'external', title: t('agentOpen'), onClick: () => openSubagent(row) },
+          h('span', { className: 'dpt-agent-dot', 'aria-hidden': 'true' }),
+          h('span', { className: 'dpt-agent-name', title: row.label }, row.label),
+          row.duration !== undefined ? h('span', { className: 'dpt-agent-duration' }, formatDuration(row.duration, t)) : null)))) : null);
+  }
+
+  // Hosts without the jobs service: the jobs the session list carries.
+  function RosterJobs({ sessionId, useSessions, t }) {
+    const sessions = typeof useSessions === 'function' ? useSessions(state => state) : undefined;
+    return h(BackgroundJobs, { jobs: sessions?.jobsBySession?.[sessionId], t });
+  }
+
+  /**
+   * The panel's sections as `{ key, label, node }`, a null node where a section does not apply. One
+   * list for both places the panel appears: the Deep PTC panel below and the host's session panel.
+   */
+  function panelSections({ sessionId, useSessions, useProjection, useJobs, watchJobs, reset, reply, runProject, runVirtual, runCreative, runSleep, form, t }) {
+    const deep = projectionValue(useProjection, 'agentPreset') === 'deep-ptc';
+    const activity = projectionValue(useProjection, 'deepPtcActivity');
+    return [
+      { key: 'environment', label: t('environment'), node: form ? h(EnvironmentSection, { form, t }) : null },
+      { key: 'sleep', label: t('sleepSection'), node: deep && formValue(form, 'deepSleep') !== false && typeof runSleep === 'function'
+        ? h(DeepSleepSection, { sessionId, useProjection, runSleep, t }) : null },
+      { key: 'creative', label: t('creativeSwitch'), node: deep ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
+      { key: 'project', label: t('projectTab'), node: deep && formValue(form, 'projectCards') !== false ? h(ProjectSection, { sessionId, useProjection, reply, runProject, form, t }) : null },
+      { key: 'agents', label: t('agentsTitle'), node: deep ? h(AgentsSection, { sessionId, useSessions, t }) : null },
+      { key: 'jobs', label: t('jobsTitle'), node: deep ? (typeof useJobs === 'function' && typeof watchJobs === 'function'
+        ? h(LiveBackgroundJobs, { key: `jobs:${sessionId}`, sessionId, useJobs, watchJobs, t })
+        : h(RosterJobs, { key: `jobs:${sessionId}`, sessionId, useSessions, t })) : null },
+      { key: 'outputs', label: t('outputsTitle'), node: deep ? h(OutputsSection, { sessionId, outputs: activity?.outputs, t }) : null },
+      { key: 'ssh', label: t('sshTitle'), node: h(SshSection, { form, ssh: deep ? activity?.ssh : undefined, t }) },
+      { key: 'tools', label: t('toolsSection'), node: deep && typeof reset === 'function' ? h(ToolStateControls, { sessionId, useProjection, reset, t }) : null },
+    ];
+  }
+
+  function DeepPtcPanel(props) {
+    const { useProjection, inline, t } = props;
+    const deep = projectionValue(useProjection, 'agentPreset') === 'deep-ptc';
     return h('div', { className: 'dpt-panel', 'data-inline': inline ? '' : undefined, 'aria-label': t('sideTitle') },
       h('div', { className: 'dpt-side-body' },
         !deep ? h('section', { className: 'dpt-side-section' }, h('p', { className: 'dpt-side-note' }, t('sideOtherMode'))) : null,
-        h(SortableSections, { t, sections: [
-        { key: 'environment', label: t('environment'), node: form ? h(EnvironmentSection, { form, t }) : null },
-        { key: 'sleep', label: t('sleepSection'), node: deep && formValue(form, 'deepSleep') !== false && typeof runSleep === 'function'
-          ? h(DeepSleepSection, { sessionId, useProjection, runSleep, t }) : null },
-        { key: 'creative', label: t('creativeSwitch'), node: deep ? h(CreativeSection, { runCreative, runVirtual, useProjection, t }) : null },
-        { key: 'project', label: t('projectTab'), node: deep && formValue(form, 'projectCards') !== false ? h(ProjectSection, { sessionId, useProjection, reply, runProject, form, t }) : null },
-        // Always present in Deep PTC, one line while empty: a first subagent fills the section instead
-        // of inserting it and pushing the sections below down.
-        { key: 'agents', label: t('agentsTitle'), node: deep ? h('section', { className: 'dpt-side-section dpt-side-agents', 'aria-label': t('agentsTitle'), 'data-compact': rows.length ? undefined : '' },
-          h('div', { className: 'dpt-side-label' }, h('span', null, t('agentsTitle')),
-            h('span', { className: 'dpt-side-hint' }, rows.length === 0 ? t('sideNone')
-              : [running ? tf(t, 'jobsRunningCount', { count: running }) : '', tf(t, 'agentsCount', { count: rows.length })].filter(Boolean).join(' · '))),
-          rows.length ? h('ol', { className: 'dpt-agents-list' }, ...rows.map(row =>
-            h('li', { key: row.id }, h('button', { type: 'button', className: 'dpt-agent', 'data-state': row.state,
-              'aria-label': `${row.label} · ${stateText(row)}`, style: { '--dpt-depth': row.depth },
-              disabled: row.state === 'external', title: t('agentOpen'), onClick: () => openSubagent(row) },
-              h('span', { className: 'dpt-agent-dot', 'aria-hidden': 'true' }),
-              h('span', { className: 'dpt-agent-name', title: row.label }, row.label),
-              row.duration !== undefined ? h('span', { className: 'dpt-agent-duration' }, formatDuration(row.duration, t)) : null)))) : null) : null },
-        { key: 'jobs', label: t('jobsTitle'), node: deep ? (typeof useJobs === 'function' && typeof watchJobs === 'function'
-          ? h(LiveBackgroundJobs, { key: `jobs:${sessionId}`, sessionId, useJobs, watchJobs, t })
-          : h(BackgroundJobs, { key: `jobs:${sessionId}`, jobs: sessions?.jobsBySession?.[sessionId], t })) : null },
-        { key: 'outputs', label: t('outputsTitle'), node: deep ? h(OutputsSection, { sessionId, outputs: activity?.outputs, t }) : null },
-        { key: 'ssh', label: t('sshTitle'), node: h(SshSection, { form, ssh: deep ? activity?.ssh : undefined, t }) },
-        { key: 'tools', label: t('toolsSection'), node: deep && typeof reset === 'function' ? h(ToolStateControls, { sessionId, useProjection, reset, t }) : null },
-        ] })));
+        h(SortableSections, { t, sections: panelSections(props) })));
   }
 
   // The order of the side panel's sections, chosen by dragging their handles; kept per browser.
@@ -202,5 +221,5 @@ export function createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolSta
       section.node)));
   }
 
-  return { subagentRows, DeepPtcPanel };
+  return { subagentRows, panelSections, DeepPtcPanel };
 }

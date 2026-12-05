@@ -2,7 +2,7 @@
 // The selectors come from index.js so the effects and the stylesheet agree on them.
 export function createStyles({ ON, DARK, ON_DARK, COMPOSER, BUBBLE }) {
   const CARD_CSS = `
-.dpt-card,.dpt-panel,.dpt-sidecar,.dpt-capsule,.dpt-settings{--dpt-accent:var(--dpt-brand,#3370ff);--dpt-ease:cubic-bezier(.22,1,.36,1);--dpt-line:var(--dsw-alias-border-l1,#e3e7ee)}
+.dpt-card,.dpt-panel,.dpt-in-panel,.dpt-sidecar,.dpt-capsule,.dpt-settings{--dpt-accent:var(--dpt-brand,#3370ff);--dpt-ease:cubic-bezier(.22,1,.36,1);--dpt-line:var(--dsw-alias-border-l1,#e3e7ee)}
 .dpt-card{--dpt-card-fill:var(--dsw-static-neutral-50,#f7f8fa);box-sizing:border-box;width:100%;margin:2px 0 4px;border:.5px solid var(--dsw-alias-border-l2,#d6dce6);border-radius:var(--dsw-radius-lg,16px);background:var(--dpt-card-fill);color:var(--dsw-alias-label-primary,#101828);font-size:13px;line-height:20px;overflow:hidden;animation:dpt-rise 220ms var(--dpt-ease) both}
 ${DARK} .dpt-card{--dpt-card-fill:var(--dsw-static-neutral-850,#1a1f29)}
 .dpt-card-head{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
@@ -40,6 +40,14 @@ ${DARK} .dpt-card{--dpt-card-fill:var(--dsw-static-neutral-850,#1a1f29)}
 .dpt-panel[data-inline]{height:auto;max-height:min(60vh,520px);margin:6px 0 2px;border:1px solid var(--dpt-line);border-radius:14px;background:var(--dsw-alias-bg-base,#fff);overflow:hidden;animation:dpt-rise 200ms var(--dpt-ease) both}
 .dpt-side-body{flex:1;overflow:auto;min-height:0;padding-top:10px}
 .dpt-side-section{padding:2px 14px 12px}
+.dpt-in-panel{padding:0 6px;color:var(--dsw-alias-label-primary,#101828);font-size:13px;line-height:20px}
+.dpt-in-panel .dpt-side-section{padding:0 0 6px}
+.dpt-in-panel .dpt-side-label{justify-content:flex-end}
+.dpt-in-panel .dpt-side-label>:first-child{display:none}
+.dpt-in-panel .dpt-side-label:not(:has(>:nth-child(2))){display:none}
+.dpt-in-panel:not([data-dpt-panel]) .dpt-side-label{position:relative;align-items:center;height:24px;margin:-24px 28px 0 0;pointer-events:none}
+.dpt-in-panel:not([data-dpt-panel]) .dpt-side-label :is(button,a,input,select,[tabindex]){pointer-events:auto}
+[data-session-panel]:has([data-dpt-panel]) :is([data-session-panel-section="subagents"],[data-session-panel-section="background-jobs"]){display:none}
 .dpt-side-section+.dpt-side-section{border-top:1px solid var(--dpt-line);padding-top:10px}
 .dpt-side-agents{padding-left:8px;padding-right:8px}
 .dpt-side-agents .dpt-agents-list{display:flex;flex-direction:column;gap:4px;padding:2px 0;max-height:min(42vh,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border-radius:8px}

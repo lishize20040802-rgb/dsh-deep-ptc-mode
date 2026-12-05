@@ -191,6 +191,15 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       h('p', { className: 'dpt-side-note' }, `${t('locationHint')}${BETTER.service ? t('locationBetter') : ''}`));
   }
 
+  // With the host's session panel (DSH 0.2.3) the sections live there; the sidebar page stays.
+  function PanelPlacementSections({ t }) {
+    usePanel();
+    if (!PANEL.official) return h(React.Fragment, null, h(PanelLocationSection, { t }), h(CapsulePlacementSection, { t }));
+    return h('section', { className: 'dpt-side-section', 'aria-label': t('panelLocation') },
+      h('div', { className: 'dpt-side-label' }, h('span', null, t('panelLocation'))),
+      h('p', { className: 'dpt-side-note' }, t('panelOfficial')));
+  }
+
   function DiagnosticsSection({ t }) {
     const [text, setText] = React.useState('');
     const [copied, setCopied] = React.useState(false);
@@ -315,7 +324,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
         h(NotifyPopupRow, { form, t }),
         h(SoundSettings, { form, t })),
       h('section', { 'aria-label': t('appearance') }, h('h3', null, t('appearance')),
-        h(VisualEffectsSection, { t }), h(PanelLocationSection, { t }), h(CapsulePlacementSection, { t })),
+        h(VisualEffectsSection, { t }), h(PanelPlacementSections, { t })),
       h(DiagnosticsSection, { t }));
   }
 

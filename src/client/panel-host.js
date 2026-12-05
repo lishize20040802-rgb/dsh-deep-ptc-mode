@@ -39,6 +39,9 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
   // Viewer preferences (collapsed, width, capsule placement) and each conversation's open state, shared
   // by the panel host in the composer dock, the capsule wherever it sits, and the right-sidebar tab.
   const PANEL = {
+    // The host's session panel holds the sections (DSH 0.2.3): no capsule, nothing docked beside the
+    // conversation; the sidebar page stays.
+    official: false,
     collapsed: readStored(PANEL_COLLAPSED_KEY) === '1',
     width: readPanelWidth(),
     placement: readPlacement(),
@@ -56,6 +59,7 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
       this.peek.delete(id);
       this.emit();
     },
+    setOfficial(value) { if (this.official !== value) { this.official = value; this.emit(); } },
     setCollapsed(value) { this.collapsed = value; writeStored(PANEL_COLLAPSED_KEY, value ? '1' : '0'); },
     toggle(id) {
       if (this.wide.get(id)) this.setCollapsed(!this.collapsed);
@@ -321,8 +325,9 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
       return () => { if (PANEL.hosts.get(sessionId) === latest) { PANEL.hosts.delete(sessionId); PANEL.emit(); } };
     }, [sessionId]);
     // In the sidebar location the panel never docks here; a peek remains the fallback when no sidebar opens.
-    const docked = PANEL.location !== 'sidebar' && !!layout?.wide && !PANEL.collapsed;
-    const open = docked || PANEL.peek.get(sessionId) === true;
+    const beside = !PANEL.official;
+    const docked = beside && PANEL.location !== 'sidebar' && !!layout?.wide && !PANEL.collapsed;
+    const open = docked || (beside && PANEL.peek.get(sessionId) === true);
     React.useEffect(() => {
       const region = layout?.region;
       if (!region) return undefined;
@@ -353,7 +358,7 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
       h(DeepPtcPanel, props)), document.body) : null;
     return h(React.Fragment, null,
       h('div', { ref: marker, className: 'dpt-capsule-row', 'data-placement': placement },
-        placement === 'dock' ? h(CapsuleButton, { ...props, open }) : null,
+        placement === 'dock' && beside ? h(CapsuleButton, { ...props, open }) : null,
         panel),
       open && !layout && typeof ReactDOM?.createPortal !== 'function' ? h(DeepPtcPanel, { ...props, inline: true }) : null);
   }
@@ -391,7 +396,7 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
   function ToolbarHost(props) {
     usePanel();
     const placement = resolvePlacement(useCompactComposer());
-    if (projectionValue(props.useProjection, 'agentPreset') !== 'deep-ptc' || placement !== 'toolbar') return null;
+    if (PANEL.official || projectionValue(props.useProjection, 'agentPreset') !== 'deep-ptc' || placement !== 'toolbar') return null;
     return h(Boundary, null, h(CapsuleButton, { ...props, compact: true }));
   }
 
@@ -410,7 +415,7 @@ export function createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SE
   function TabHost(props) {
     const { sessionId, t } = props;
     usePanel();
-    if (PANEL.location === 'sidebar') return h(SidebarPanel, props);
+    if (PANEL.location === 'sidebar' || PANEL.official) return h(SidebarPanel, props);
     const placement = resolvePlacement(useCompactComposer());
     const id = sessionId ?? SESSIONS.current()?.id;
     return h('div', { className: 'dpt-side-section' },

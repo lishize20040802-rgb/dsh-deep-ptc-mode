@@ -5140,6 +5140,60 @@
         "order": 31
       },
       {
+        "name": "conversation.session.panel.environment.row",
+        "id": "deep-ptc-environment",
+        "key": null,
+        "order": 10
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-agents",
+        "key": null,
+        "order": 201
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-creative",
+        "key": null,
+        "order": 120
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-jobs",
+        "key": null,
+        "order": 301
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-outputs",
+        "key": null,
+        "order": 310
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-project",
+        "key": null,
+        "order": 130
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-sleep",
+        "key": null,
+        "order": 110
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-ssh",
+        "key": null,
+        "order": 320
+      },
+      {
+        "name": "conversation.session.panel.section",
+        "id": "deep-ptc-tools",
+        "key": null,
+        "order": 330
+      },
+      {
         "name": "plugins.item",
         "id": "deep-ptc",
         "key": null,
@@ -5410,6 +5464,7 @@
         "panelMovedHidden": "胶囊已隐藏。可以用下面的按钮打开深度 PTC 面板，或在「设置 → 深度 PTC → 外观」里重新显示胶囊。",
         "panelMovedToolbar": "深度 PTC 面板在对话区侧边，请使用输入框工具栏里的胶囊展开。",
         "panelMoveHint": "拖动调整顺序，或聚焦后按 ↑ ↓",
+        "panelOfficial": "深度 PTC 对话的各个分栏在官方会话面板里，点对话标题栏的「会话面板」按钮打开；其中子代理和后台任务使用深度 PTC 的样式。完整的深度 PTC 面板也可以在右侧栏的「深度 PTC」页签打开。",
         "panelOpen": "打开深度 PTC 面板",
         "panelResize": "拖动调整侧边面板宽度，双击恢复默认",
         "placementAuto": "自动",
@@ -5937,6 +5992,7 @@
         "panelMovedHidden": "The capsule is hidden. Open the Deep PTC panel with the button below, or show the capsule again in Settings → Deep PTC → Appearance.",
         "panelMovedToolbar": "The Deep PTC panel is beside the conversation. Use the capsule in the composer toolbar to expand it.",
         "panelMoveHint": "Drag to reorder, or focus and press ↑ ↓",
+        "panelOfficial": "In a Deep PTC conversation its sections are in the session panel: open it with the Session panel button in the conversation header. Subagents and background jobs there use the Deep PTC style. The whole Deep PTC panel also opens as the Deep PTC tab of the right sidebar.",
         "panelOpen": "Open the Deep PTC panel",
         "panelResize": "Drag to resize the side panel; double-click to reset",
         "placementAuto": "Auto",
@@ -6248,6 +6304,7 @@
       "data-dpt-busy",
       "data-dpt-done",
       "data-dpt-hidden-command",
+      "data-dpt-panel",
       "data-dpt-panel-open",
       "data-dpt-resizing",
       "data-dpt-send",
@@ -6397,6 +6454,7 @@
       "dpt-grow",
       "dpt-host",
       "dpt-icon-btn",
+      "dpt-in-panel",
       "dpt-input",
       "dpt-job",
       "dpt-jobs-list",

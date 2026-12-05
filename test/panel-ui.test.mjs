@@ -26,7 +26,7 @@ function fakeDocument() {
 }
 
 function fixture({ snapshot, mutate = async () => true, outcome = { ok: true, value: { commandId: 'c', result: { kind: 'success' } } },
-  storage = new Map(), browser = {}, activeEffects = false, jobsService, localeId, sidebar, betterSidebar } = {}) {
+  storage = new Map(), browser = {}, activeEffects = false, jobsService, localeId, sidebar, betterSidebar, sessionPanel = false } = {}) {
   let plugin;
   const document = browser.document ?? fakeDocument();
   const slots = new Map();
@@ -77,7 +77,8 @@ function fixture({ snapshot, mutate = async () => true, outcome = { ok: true, va
     configForms: { get: () => form, whileServed: (_, callback) => callback() },
     remote: { commands: { async execute(...args) { calls.push(args); return outcome; } } },
     sidebarRightTabs: { register(definition) { tabTypes.push(definition); return () => {}; } },
-    slots: { inject: (name, callback) => callback(),
+    // The host's session panel (DSH 0.2.3) is declared only when the test asks for it.
+    slots: { inject: (name, callback) => sessionPanel || !name.startsWith('conversation.session.panel.') ? callback() : () => {},
       register: (slot, render) => { slots.set(`${slot.name}#${slot.id ?? slot.key}`, { slot, render }); return () => {}; } },
   };
   if (betterSidebar) ctx.betterSidebar = betterSidebar;
@@ -1101,5 +1102,32 @@ test('the virtual DSH card shows its title and buttons, never a progress text', 
     const text = JSON.stringify(card.findAll(node => typeof node.type === 'string').flatMap(node => typeof node.props.children === 'string' ? [node.props.children] : []));
     assert.doesNotMatch(text, /virtualState_|virtualStep_|9\.9\.9|extra/u, 'no state badge, steps or package line');
     assert.ok(card.findAllByType('button').some(node => node.props.disabled === true), 'start waits while it is busy');
+  });
+});
+
+test('with the host’s session panel the sections join it, in Deep PTC conversations only', async () => {
+  const f = fixture({ snapshot: windows(), sessionPanel: true });
+  const ids = [...f.slots.keys()].filter(key => key.startsWith('conversation.session.panel.')).sort();
+  assert.deepEqual(ids, ['conversation.session.panel.environment.row#deep-ptc-environment',
+    ...['agents', 'creative', 'jobs', 'outputs', 'project', 'sleep', 'ssh', 'tools'].map(key => 'conversation.session.panel.section#deep-ptc-' + key)]);
+  assert.equal(f.slots.get('conversation.session.panel.section#deep-ptc-tools').slot.label(), 'toolsSection');
+  assert.deepEqual(plain(f.tabTypes.at(-1).guide.map(entry => entry.id)), ['deep-ptc'], 'the sidebar page is the way to the whole panel');
+  const environment = f.slots.get('conversation.session.panel.environment.row#deep-ptc-environment');
+  await withPanel(f, { entry: environment }, async view => {
+    assert.equal(view.root.findAllByProps({ 'data-dpt-panel': '' }).length, 1, 'the marker hides the host’s subagent and job sections');
+    assert.equal(checked(view), 'PowerShell');
+  });
+  await withPanel(f, { entry: f.slots.get('conversation.session.panel.section#deep-ptc-tools') }, async view => {
+    assert.deepEqual(sections(view), ['toolsSection']);
+  });
+  for (const entry of [environment, f.slots.get('conversation.session.panel.section#deep-ptc-ssh')]) {
+    await withPanel(f, { entry, preset: 'ptc' }, async view => assert.equal(view.toJSON(), null, 'other modes see the host’s panel unchanged'));
+  }
+  await withPanel(f, {}, async view => {
+    assert.equal(view.root.findAll(node => node.props.className === 'dpt-capsule' || node.type === 'aside').length, 0, 'no capsule, nothing docked beside the conversation');
+  });
+  await withSettings(f, async view => {
+    assert.match(text(view), /panelOfficial/u);
+    assert.doesNotMatch(text(view), /placementAuto|locationSidebar/u, 'no capsule or location choice to make');
   });
 });

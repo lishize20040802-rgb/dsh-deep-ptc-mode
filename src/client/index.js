@@ -265,7 +265,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch { /* kept in memory */ } };
   // @client side-panel
-  const { subagentRows, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored });
+  const { subagentRows, panelSections, DeepPtcPanel } = createSidePanel({ React, h, tf, HOST, PLUGIN, formValue, ToolStateControls, EnvironmentSection, BackgroundJobs, LiveBackgroundJobs, OutputsSection, SshSection, CreativeSection, ProjectSection, DeepSleepSection, projectionValue, readStored, writeStored });
+  // @client session-panel
+  const { installSessionPanel } = createSessionPanel({ h, projectionValue, panelSections });
   // @client panel-host
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
@@ -517,6 +519,13 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
         // The compact capsule joins the host's tool row, so a one-row composer keeps one row.
         optional(child.slots, { name: 'conversation.input.right', id: 'deep-ptc-capsule', order: 80, locale: 'deep-ptc' },
           props => h(LocalizedSlot, { ...props, form, component: ToolbarHost }));
+        // With the host's session panel (DSH 0.2.3) the sections live there, and the capsule and the
+        // panel beside the conversation give way to it.
+        try {
+          child.slots.inject('conversation.session.panel.section', () => { PANEL.setOfficial(true); return () => PANEL.setOfficial(false); });
+        } catch { /* without the host's panel, Deep PTC's own stays */ }
+        installSessionPanel((spec, component, extra) => optional(child.slots, { ...spec, locale: 'deep-ptc', inject: sessionTools(child) },
+          props => h(Boundary, null, h(LocalizedSlot, { ...props, ...extra, form, component }))), t);
       });
     } catch { /* the composer stays usable when this slot cannot register */ }
     try {
@@ -527,7 +536,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
           let hidden;
           let dispose;
           const register = () => {
-            const next = !BETTER.service && (PANEL.placement === 'hidden' || PANEL.location === 'sidebar');
+            const next = !BETTER.service && (PANEL.official || PANEL.placement === 'hidden' || PANEL.location === 'sidebar');
             if (next === hidden) return;
             hidden = next;
             dispose?.();
