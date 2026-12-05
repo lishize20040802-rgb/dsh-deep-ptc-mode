@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-ptc-mode",
-  "version": "2.7.6",
+  "version": "2.7.7-alpha",
   "description": "Deep PTC for DeepSeek Harness: interruptible jobs, selectable shells, uncapped interactive cards, high-capacity project cards, a task brief that verifies acceptance as the work proceeds and confirms before a confirmed task is revoked or replaced, per-skill model visibility, deep sleep mode for unattended runs, adjustable alert sounds with your own audio, on-demand tools and skills, and a virtual DSH for testing plugins.",
   "type": "module",
   "keywords": [
@@ -67,7 +67,7 @@
   ],
   "engines": {
     "node": ">=24",
-    "dsh": ">=0.2.2-rc.1"
+    "dsh": ">=0.2.3-alpha.4"
   },
   "dsh": {
     "manifestVersion": 1,
@@ -121,14 +121,14 @@
     "sync:snapshot": "node scripts/sync-snapshot.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-base": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-commands": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-renderer": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-web-app": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-base": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-commands": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-tools": ">=0.2.3-alpha.4",
+    "@deepseek-ai/dsh-web-app": ">=0.2.3-alpha.4",
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "peerDependenciesMeta": {
