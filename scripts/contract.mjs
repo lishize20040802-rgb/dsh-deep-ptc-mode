@@ -131,7 +131,7 @@ async function render(text, agent) {
 // Host modules the layers load while installing. The stand-ins record nothing; they let a layer reach
 // its registrations. Official tool modules become empty plugins, so Deep PTC's wrappers still mount.
 const HOST_STUBS = {
-  '@deepseek-ai/dsh-session': 'export function appendPluginRecord() {}',
+  '@deepseek-ai/dsh-session-store': 'export function appendPluginRecord() {}',
   '@deepseek-ai/dsh-llm': 'export function createUserMessage(message) { return message; }',
   '@deepseek-ai/dsh-scope': 'export function scopeTarget() { return undefined; }',
   '@deepseek-ai/dsh-skill': 'export function isModelInvocable() { return true; }',

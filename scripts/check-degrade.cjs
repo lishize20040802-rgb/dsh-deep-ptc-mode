@@ -39,7 +39,7 @@ async function scenario(label, { withCommands = true, breakSession = false }) {
   root.loader.builtins.group = Group;
   root.loader.internal = undefined;
   await root.plugin(AgentPresetRegistry, { default: 'probe' });
-  if (breakSession) unavailable.add('@deepseek-ai/dsh-session');
+  if (breakSession) unavailable.add('@deepseek-ai/dsh-session-store');
   const release = await root.agentPresets.register({ id: 'probe', plugins: [
     { id: 'tool-compatibility', name: 'dsh-deep-ptc-mode/tool-compatibility', config: { enabled: true } },
   ] });

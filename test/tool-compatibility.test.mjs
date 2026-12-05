@@ -121,7 +121,7 @@ test('official declarations remain the source of provenance after arbitrary modu
   const derived = deriveDeepPtc(upstream, { environment: 'wsl' }, 'win32').preset;
   assert.equal(derived.plugins.find(row => row.id === 'tool-fs').name, '@vendor/renamed-file-provider');
   assert.ok(derived.plugins.find(row => row.id === 'tool-compatibility').config.officialModules.some(row => row.name === '@vendor/renamed-file-provider'));
-  assert.equal(derived.plugins.find(row => row.id === 'tool-executor-ptc').name, '@deepseek-ai/dsh-tool-executor-ptc');
+  assert.equal(derived.plugins.find(row => row.id === 'tool-registry-ptc').name, '@deepseek-ai/dsh-tool-registry-ptc');
 });
 test('runtime hooks never replay, and block a second call before body dispatch', () => {
   const f = setup(), events = new Map(), guards = [];

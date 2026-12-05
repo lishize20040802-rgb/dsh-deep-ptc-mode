@@ -19,7 +19,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
   const { Context, Service } = await load('@deepseek-ai/cordis');
   const { default: Prompt } = await load('@deepseek-ai/dsh-system-prompt');
   const { ToolRuntime, defineTool } = await load('@deepseek-ai/dsh-tools');
-  const { Session } = await load('@deepseek-ai/dsh-session');
+  const { Session } = await load('@deepseek-ai/dsh-session-store');
   const { HarnessError } = await load('@deepseek-ai/dsh-llm');
   const root = new Context();
   const fibers = [];
