@@ -6,7 +6,7 @@ import { virtualRuntime } from '../lib/virtual-dsh.mjs';
 import { finish as finishQuota } from '../lib/sleep-virtual-quota.mjs';
 import { apply as applySleepTool } from '../lib/deep-sleep-tool.mjs';
 import { CARD_COMMAND } from '../lib/cards.mjs';
-import { SLEEP_COMMAND, SLEEP_KEY } from '../lib/deep-sleep-state.mjs';
+import { records, SLEEP_COMMAND, SLEEP_EVENT, SLEEP_KEY } from '../lib/deep-sleep-state.mjs';
 import { modeContext, wakeText } from '../lib/deep-sleep-prompt.mjs';
 
 // The PTC SDK renders a tool's arguments only inside the host's schema subset; this mirrors it.
@@ -348,4 +348,25 @@ test('a written note on the revise answer reaches the model verbatim', async () 
   assert.match(text, /not satisfied/u);
   assert.match(text, /先改成 WSL 再跑/u);
   assert.match(text, /verbatim/u);
+});
+
+test('a side conversation inherits the run but never takes it over', async () => {
+  const { host, command } = await setup();
+  await command(SLEEP_COMMAND, { action: 'toggle' });
+  const side = { id: 'side-1', header: { origin: 'side', parentSession: 'agent-1' } };
+  const agent = { id: side.id, session: side, status: 'idle', steer: message => host.delivered.push(message) };
+  host.agents.set(agent.id, agent);
+  // The fork copies the main conversation's records.
+  host.fold(side, SLEEP_EVENT, records.toggle(true, 1));
+  assert.equal(host.state(SLEEP_KEY, side).on, true);
+  assert.equal(sleepRuntime.read(side).on, false, 'the side conversation reads the mode as off');
+  assert.equal(host.contexts.get('deep-ptc:deep-sleep').text({ agent }), '');
+
+  const run = action => host.handlers.get(SLEEP_COMMAND)({ agent, commandId: 'c', signal: new AbortController().signal, rawInput: JSON.stringify({ action }) });
+  assert.equal((await run('status')).kind, 'success');
+  assert.match((await run('toggle')).text, /side conversation/u);
+  await assert.rejects(host.tools.get('deep_sleep').execute({ action: 'ask', cards: batch() }, { agent, rootCallId: 'c' }), /side conversation/u);
+  const delivered = host.delivered.length;
+  host.fold(side, 'user/message', { source: { kind: 'user' } });
+  assert.equal(host.delivered.length, delivered, 'what the user writes on the side does not pause the main run');
 });

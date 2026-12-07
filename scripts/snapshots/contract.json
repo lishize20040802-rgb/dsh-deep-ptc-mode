@@ -595,6 +595,8 @@
     "session-activity.mjs:ACTIVITY_KEY": "deepPtcActivity",
     "shells.mjs:AUTO_SHELL": "",
     "shells.mjs:STORE_PWSH": "PowerShell 7 (Microsoft Store)",
+    "side-conversation.mjs:SIDE_READ_ONLY": "This is a side conversation: the task brief, the project cards, the cards from before the fork and deep sleep mode belong to the main conversation and are read-only here. Answer the user here; the user makes the change in the main conversation.",
+    "side-conversation.mjs:SIDE_READ_ONLY_NOTICE": "Read-only in a side conversation: make the change in the main conversation. / 侧栏对话里只能查看，请回到主对话修改。",
     "skill-card.mjs:SKILL_CARD_KEY": "deepPtcSkills",
     "skill-card.mjs:SKILL_COMMAND": "deep-ptc-skill-state",
     "skill-card.mjs:SKILL_DISABLED_MARK": "[deep-ptc-skill-disabled]",
@@ -4726,6 +4728,13 @@
       "owner": "index",
       "order": 128,
       "interpolate": null,
+      "required": null
+    },
+    {
+      "name": "deep-ptc:side",
+      "owner": "index",
+      "order": 121,
+      "interpolate": false,
       "required": null
     },
     {

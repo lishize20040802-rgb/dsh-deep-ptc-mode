@@ -427,6 +427,21 @@ This project has no setting cards. Start setup yourself in your first visible re
 (empty)
 ````
 
+<!-- piece: Context deep-ptc:side (index) — deep-ptc -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:side (index) — subagent -->
+````text
+(empty)
+````
+
+<!-- piece: Context deep-ptc:side (index) — ptc -->
+````text
+(empty)
+````
+
 <!-- piece: Context deep-ptc:task-brief-reminder (index) — deep-ptc -->
 ````text
 (empty)

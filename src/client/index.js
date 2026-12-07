@@ -114,7 +114,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
 
   function DirectNote({ useProjection, t }) {
     const cards = projectionValue(useProjection, 'deepPtcCards');
-    return cards?.delegated ? h('p', { className: 'dpt-direct', role: 'note' }, t('delegatedDirect')) : null;
+    return cards?.delegated && !cards.side ? h('p', { className: 'dpt-direct', role: 'note' }, t('delegatedDirect')) : null;
   }
 
   function AssignmentCard({ node, t }) {
