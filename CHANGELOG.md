@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.7.7-alpha — 2026-12-07（预览版 / prerelease）
+
+- **只适用于 DSH 0.2.3-alpha.4 及以后**：这是与 2.7.6 并行的预览版。默认安装仍是 2.7.6，预览版需要 `dsh-deep-ptc-mode@alpha`。整体设计沿用 2.7.6，只做与新版宿主的适配；凡是官方已经做的事，Deep PTC 让给官方。
+- **宿主适配**：工具查找改用 0.2.3 的根注册表；记录写入改由会话存储提供；系统提示词改由宿主逐段追加，Deep PTC 不再自行冻结；官方 PTC 预设已重新固定。
+- **会话面板**：Deep PTC 的各栏并入官方会话面板，外观保持 Deep PTC 原样。官方的子代理栏和后台任务栏由 Deep PTC 的同名栏代替。这只发生在 Deep PTC 会话里。
+- **时间线（实验插件）**：开启后，时间线是任务的骨架，卡片负责互动、约束和细节。
+  - 已确认的任务目标对应时间线树的根任务。在任务卡上新增、改写、撤销目标，树会跟着变；模型想直接改动目标节点时会被挡下，改走任务卡的更改确认。
+  - 约束和验收标准只在任务卡里，不进树，同一份约束不会发给模型两次。
+  - 卡片的进度块可以从树上的任务取数据；派给子代理的任务也可以附上对应的树节点。
+  - 「本次任务」和时间线进度条可以同时显示。不开时间线时，卡片、任务卡和进度提醒与 2.7.6 完全一样。
+- **执行环境（实验插件）**：选中远程主机时，本机 shell 与 SSH 的说明让位给官方的执行环境说明；官方执行环境一行出现时，Deep PTC 的 SSH 栏隐藏。
+- **侧栏对话（/side）**：侧栏对话不再被当成子代理。它沿用主对话的整份提示词，前缀缓存不受影响，只追加一段「这是侧栏对话」的说明。
+  - 用户就在场，提问与审批照常工作。
+  - 任务卡、特点卡片、分叉前的卡片和深度睡眠都只读：模型会被告知去主对话修改，点击则收到中英双语提示。
+  - 侧栏里的「本次任务」面板和子代理提示不显示；时间线同步只发生在主对话。
+- **测试**：Windows、Node 24 上 564 项测试全部通过，`npm run check` 通过。界面与联动在隔离的 0.2.3-alpha.4 实例上用 mock 模型实测。
+
+- **For DSH 0.2.3-alpha.4 and later only**: a prerelease that runs alongside 2.7.6. Default installs stay on 2.7.6; install `dsh-deep-ptc-mode@alpha` for this version. The design is 2.7.6's, adapted to the new host. Where the host now does a job itself, Deep PTC leaves it to the host.
+- **Host adaptation**: tool lookups use 0.2.3's root registries, the session store provides the record writer, and the host now admits system prompt sections one by one, so Deep PTC no longer freezes them. The official PTC preset is pinned again.
+- **Session panel**: Deep PTC's sections join the host's session panel and keep their Deep PTC look. Deep PTC's sections stand in for the host's subagent and background-job sections, in Deep PTC conversations only.
+- **Timeline (experimental plugin)**: when it is on, Timeline holds the task's skeleton and the cards carry interaction, constraints and detail.
+  - Confirmed goals map to the tree's root tasks. Adding, rewording or revoking a goal on the task brief changes the tree. When the model edits a goal node directly, the edit is refused and goes through the brief's change card instead.
+  - Constraints and acceptance criteria stay in the brief and never enter the tree, so the model never receives one twice.
+  - Card progress blocks can read their items from a tree task, and an assignment to a subagent can name its tree tasks.
+  - The task dock and Timeline's progress bar can show together. Without Timeline, the cards, brief and progress reminder work exactly as in 2.7.6.
+- **Execution environments (experimental plugin)**: while a remote host is selected, Deep PTC's local shell and SSH guidance give way to the host's own note. Deep PTC's SSH section hides while the host's execution row is shown.
+- **Side conversations (/side)**: a side conversation is no longer treated as a subagent. It keeps the main conversation's whole prompt, so the cached prefix holds, plus one note saying where it is.
+  - The user is present, so asking and approvals work as usual.
+  - The task brief, project cards, cards from before the fork and deep sleep are read-only there. The model is told to make changes in the main conversation, and a click gets a bilingual notice.
+  - The side tab shows no task dock and no subagent note, and Timeline sync stays with the main conversation.
+- **Tests**: 564 tests passed on Windows with Node 24, and npm run check passed. The UI and the Timeline, environment and side-conversation behaviour were checked live on an isolated 0.2.3-alpha.4 instance with the mock model.
+
 ## 2.7.6 — 2026-12-05
 
 - **任务卡可以中途撤销或更换一项任务了**：以前模型既不能改写、也不能撤销你确认过的任务，只能由你自己去管理卡里删。现在你说「第二件事不做了」或「换成另一种做法」时，模型调用新的 task_brief action=change 发一张「撤销/更换」确认卡：列出目标，以及只服务于它的约束和验收标准（每条附原因），逐项默认勾选，取消勾选就保留该项；点「确认撤销/确认更换」后卡片原地结算、任务卡才更新，模型收到变更通知再按新版继续，点「取消」则任务卡不变。更换时可在同一张卡里给出新的目标、约束与验收标准。update 仍然不能改写或删除已确认条目，这张卡是唯一通路。

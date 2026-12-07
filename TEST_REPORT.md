@@ -1,5 +1,18 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.7.7-alpha · 2026-12-07
+
+- Windows、Node 24 上 564 项测试全部通过，`npm run check` 通过（含 0.2.3-alpha.4 契约重录）。新增回归覆盖：时间线联动（目标与根任务同步、撤销与删除、改写备注语言、目标节点改动被拒、注入列表）、执行环境让位、侧栏对话（会话种类判定、提问照常、只读拒绝、投影初值、侧栏说明只在 Deep PTC 侧栏出现、深度睡眠不被接管）。
+- 隔离的 DSH 0.2.3-alpha.4 实例（独立 DSH_HOME 与 HOME，mock 模型，未动本机 DSH）：时间线开启时，任务卡新增、改写、删除目标均同步到树，两处进度显示同时出现，PTC 会话无时间线记录；执行环境插件开启时 Deep PTC 工具全部在 SDK 中，官方环境说明与本机 shell 说明并存，SSH 栏隐藏；/side 分叉后侧栏里改任务卡和开深度睡眠被拒，状态可读，首个请求只追加侧栏说明和分叉后新增的任务卡，主对话不受影响。
+- 未覆盖：没有跑真实模型；远程执行主机只有单元测试（没有可用 SSH 主机）；时间线树标题沿用第一个目标的原文（时间线没有改名工具）。
+
+564 tests passed on Windows with Node 24, and npm run check passed, with the contract re-recorded for 0.2.3-alpha.4. New regressions cover the Timeline coupling, the execution environment hand-over and side conversations. An isolated 0.2.3-alpha.4 instance (separate DSH_HOME and HOME, mock model, the local DSH untouched) confirmed:
+- Brief edits reach the Timeline tree, and both progress displays show together.
+- Deep PTC's tools survive the environment bundle.
+- A side conversation refuses brief and deep-sleep changes while reading them, and adds only its note and the brief filed since the fork.
+
+Not covered: no real-model run; remote execution hosts by unit test only; the tree title keeps the first goal's original wording.
+
 ## 2.7.6 · 2026-12-05
 
 - Windows、Node 24 上 552 项测试全部通过；WSL（Linux）下 552 项中 551 通过、1 跳过。npm run check 在 win32 下通过。新增 6 项回归：确认卡只应用勾选项（撤销、改写、新增）、取消勾选保留一项、取消变更不改动、更改卡未决时根调用等待且任务卡其他编辑被挡住、完成或放弃任务时结算挂起的更改、撤销无原话出处的推断条目时记录不含 undefined。
