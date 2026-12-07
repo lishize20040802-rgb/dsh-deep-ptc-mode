@@ -30,6 +30,9 @@ export function requiredPeerPackages() {
   const patterns = [
     /\bfrom\s+['"](@deepseek-ai\/[^'"]+)['"]/gu,
     /\bimport\s*\(\s*['"](@deepseek-ai\/[^'"]+)['"]\s*\)/gu,
+    // lib/host.mjs loads host modules by name: they are host packages like any import, so a linked
+    // installation must route them to the runtime too.
+    /\b(?:importHost|resolveHost)\(\s*['"](@deepseek-ai\/[^'"]+)['"]/gu,
   ];
   // Recursive: a module in a folder under lib/ is host code too.
   for (const entry of readdirSync(new URL('lib/', root), { recursive: true })) {
