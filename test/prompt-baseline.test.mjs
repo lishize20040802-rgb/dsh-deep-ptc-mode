@@ -83,3 +83,39 @@ test('a released session is assembled from the live sections again', async () =>
   // The next assembly starts a new baseline from what is live.
   assert.equal(text(await t.assemble([{ name: 'a', text: 'B' }])), 'B');
 });
+
+// The host writes `order: section.order` into the committed system/message and rejects the event
+// when that value is `undefined` ("carries non-JSON-serializable data"). Replayed sections must
+// therefore keep a real order; these tests fail if the baseline ever drops it again.
+const finiteOrder = sections => sections.every(row => Number.isFinite(row.order));
+
+test('frozen sections keep the host order instead of replaying undefined', async () => {
+  const t = setup();
+  const live = [{ name: 'persona', order: 1, text: 'You work in {{cwd}}.' }, { name: 'creative', order: 2, text: '' }];
+  const first = await t.assemble(live);
+  assert.ok(finiteOrder(first.sections), 'the replayed sections carry a finite order');
+  assert.deepEqual(first.sections.map(row => row.order), [1, 2]);
+  assert.deepEqual(t.saved[0].sections.map(row => row.order), [1, 2], 'the saved baseline stays lossless JSON');
+});
+
+test('a baseline saved without order borrows the live order instead of failing', async () => {
+  const system = text => ({ type: 'system/message', data: { message: { content: [{ type: 'text', text }] } } });
+  // A baseline recorded by an older release: rows carry no order at all.
+  const saved = { type: BASELINE_EVENT, data: { id: 'legacy', sections: [{ name: 'a', text: 'OLD' }] } };
+  const t = setup({ log: [system('OLD'), saved] });
+  t.session.surface.nodes.push(0);
+  const result = await t.assemble([{ name: 'a', order: 42, text: 'NEW' }]);
+  assert.equal(text(result), 'OLD', 'the frozen text is still the saved baseline');
+  assert.ok(finiteOrder(result.sections), 'the replayed section takes the live order');
+  assert.equal(result.sections[0].order, 42);
+});
+
+test('a rebase replays sections with a finite order', async () => {
+  const t = setup();
+  const live = [{ name: 'a', order: 5, text: 'A' }];
+  const result = await t.assemble(live);
+  t.compacted();
+  await t.preStep();
+  assert.ok(finiteOrder(result.sections));
+  assert.equal(result.sections[0].order, 5);
+});
