@@ -120,10 +120,10 @@ function response() {
   return out;
 }
 
-test('routes degrade gracefully when the group manager is unavailable', () => {
+test('routes degrade gracefully when the group manager is unavailable', async () => {
   const h = routeHarness({ enabled: () => true, get manager() { return undefined; } });
   const res = response();
-  h.routes.get(GROUP_CLIS_PATH)(request('GET', GROUP_CLIS_PATH), res);
+  await h.routes.get(GROUP_CLIS_PATH)(request('GET', GROUP_CLIS_PATH), res);
   assert.equal(res.status, 200);
   assert.deepEqual(JSON.parse(res.body).clis, []);
   const stateRes = response();
@@ -133,10 +133,17 @@ test('routes degrade gracefully when the group manager is unavailable', () => {
   h.dispose();
 });
 
-test('routes contain a throwing probe instead of crashing the host webServer', () => {
+test('routes contain a throwing probe instead of crashing the host webServer', async () => {
   const h = routeHarness({ enabled: () => true, manager: { listClis() { throw new Error('probe blew up'); }, snapshotOf() { throw new Error('state blew up'); }, subscribe: () => () => {} } });
+  // 2.8.7: the route waits for loadClis when the manager has it; a rejection degrades the same way.
+  const asyncHarness = routeHarness({ enabled: () => true, manager: { async loadClis() { throw new Error('worker blew up'); }, listClis() { return []; } } });
+  const asyncRes = response();
+  await asyncHarness.routes.get(GROUP_CLIS_PATH)(request('GET', GROUP_CLIS_PATH), asyncRes);
+  assert.equal(asyncRes.status, 200);
+  assert.deepEqual(JSON.parse(asyncRes.body).clis, []);
+  asyncHarness.dispose();
   const res = response();
-  h.routes.get(GROUP_CLIS_PATH)(request('GET', GROUP_CLIS_PATH), res);
+  await h.routes.get(GROUP_CLIS_PATH)(request('GET', GROUP_CLIS_PATH), res);
   assert.equal(res.status, 200);
   assert.deepEqual(JSON.parse(res.body).clis, []);
   const stateRes = response();

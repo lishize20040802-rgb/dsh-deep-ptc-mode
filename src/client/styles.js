@@ -691,6 +691,8 @@ ${DARK} .dpt-dg-card{background:var(--dsw-alias-bg-l1,#181b22)}
 .dpt-dg-card-title{font-size:13.5px;font-weight:600;line-height:1.35}
 .dpt-dg-meta{font-size:11.5px;opacity:.75}
 .dpt-dg-summary{margin:0;font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+.dpt-dg-card>.dpt-cc-callout{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.dpt-dg-card[data-kind="cli_approval"]>.dpt-cc-callout{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
 .dpt-dg-item{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;line-height:1.45}
 .dpt-dg-item-sec{font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,currentColor 10%,transparent);flex-shrink:0}
 .dpt-dg-replies{font-size:12px;opacity:.85;border-top:1px dashed var(--dsw-alias-border-l1,#dce1ea);padding-top:6px}
