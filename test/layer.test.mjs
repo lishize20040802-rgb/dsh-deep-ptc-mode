@@ -28,8 +28,31 @@ test('startLayer logs the layer\'s own message and never rejects', async () => {
   await assert.doesNotReject(startLayer(failing.ctx, { name: 'x', apply() {} }, 'Deep PTC: conversation cards are off (%s)'));
   assert.deepEqual(failing.warnings, [['Deep PTC: conversation cards are off (%s)', 'no commands service']]);
   const working = host();
-  assert.equal(await startLayer(working.ctx, { name: 'x', apply: () => 'installed' }, 'unused (%s)'), 'installed');
+  await startLayer(working.ctx, { name: 'x', apply: () => {} }, 'unused (%s)');
   assert.deepEqual(working.warnings, []);
+});
+
+// The host takes the apply result as an effect; anything but nothing or a dispose function is an
+// "Invalid effect" that unloads the layer right after it installed (2.8.5: Deep Group lost its manager).
+test('startLayer hands the host only nothing or a dispose function from apply', async () => {
+  const dispose = () => {};
+  const cases = [
+    [() => ({ manager: {} }), undefined],
+    [async () => ({ manager: {} }), undefined],
+    [() => 'installed', undefined],
+    [() => dispose, dispose],
+    [async () => dispose, dispose],
+    [() => undefined, undefined],
+  ];
+  for (const [apply, expected] of cases) {
+    let seen = 'unset';
+    const ctx = {
+      logger: { warn() { throw new Error('should not fail'); } },
+      plugin(plugin) { const done = Promise.resolve(plugin.apply({})).then(value => { seen = value; }); return { await: () => done }; },
+    };
+    await startLayer(ctx, { name: 'x', inject: ['a'], apply }, 'unused (%s)');
+    assert.equal(seen, expected);
+  }
 });
 
 test('registerProjection disposes with the layer, and retries only when asked', async () => {

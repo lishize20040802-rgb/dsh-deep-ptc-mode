@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.8.6 — 2026-12-11
+
+修复 Deep Group 在真实 DSH 里探测不到任何本地 CLI（包括本机 Codex），并让 Codex 在 Deep Group 里真正可用。
+
+- **Deep Group 核心层装好后立即被卸载（根因）**：核心层的 `apply` 直接返回了 `install()` 的 api 对象；宿主把非空、非函数的返回值判为无效 effect，把整层标为失败并卸载，卸载时清空了 manager。于是 `/deep-ptc/group/clis` 永远返回空列表，界面上三个 CLI 都显示"未检测到"，与 CLI 装在哪里无关。改为 `apply` 不返回值；同时 `startLayer` 统一只把清理函数交给宿主，其他返回值一律丢弃，其他层不会再踩同一个坑。
+- **Codex 的 Deep Group 工具调用全部被拒**：Codex 每次调用 MCP 工具前都会发批准请求（`mcpServer/elicitation/request`，`mcp_tool_call`），runner 一律回"拒绝"，所以 Codex 读不到群状态、发不出卡片。现在只批准 Deep Group 自己的 `deep_group` 服务，其他 MCP 服务仍按原样拒绝；委派任务仍走 Deep PTC 的授权卡。
+- **桌面版里 Codex 连不上 Deep Group 桥**：桌面版宿主是以 `ELECTRON_RUN_AS_NODE` 运行的 DeepSeek Harness.exe，而 Codex 只给 MCP 子进程传少量环境变量，MCP 服务因此起不来。现在在 Electron 宿主上显式传 `ELECTRON_RUN_AS_NODE=1`（Claude 的 MCP 配置同样带上）。
+- **Codex 回合报错 `store.append(...).catch is not a function`**：宿主的记录函数不返回 Promise，Codex 回报线程 id 时链式调用 `.catch` 让每轮都进入错误状态。改为先包成 Promise。
+- **Codex 工具列表**：不再把用户消息、推理条目显示为"工具"，MCP 调用显示工具名。
+- **TUI 同步发 2.8.6-tui**：依赖主包 2.8.6 内核。
+- **验证**：主包 527 项测试全部通过（新增 6 项，均先在 2.8.5 代码上确认会失败）；虚拟 DSH（隔离的 rc.5 Web 实例，真实宿主加载插件）里 Codex（MSIX 桌面版 codex.exe）被探测到、唤醒、对话两轮（同一线程、记得上一轮）、经 MCP 调用 `deep_group_read_state` 与 `deep_group_send_card` 成功；另以 DeepSeek Harness.exe 作 Node 运行同一流程，确认桌面环境下 MCP 桥可用。Claude 与 Antigravity 本次未实测。
+
+Fixes Deep Group detecting no local CLI at all in a real DSH (including the local Codex), and makes Codex actually usable in Deep Group.
+
+- **The Deep Group core layer was unloaded right after it installed (root cause)**: its `apply` returned `install()`'s api object; the host treats any result other than nothing or a function as an invalid effect, marks the layer failed and unloads it, which cleared the manager. `/deep-ptc/group/clis` therefore always answered an empty list and every CLI showed "not detected", wherever it was installed. `apply` now returns nothing, and `startLayer` hands the host only a dispose function and drops any other result, so no other layer can hit the same trap.
+- **Every Codex Deep Group tool call was rejected**: Codex asks for approval before each MCP tool call (`mcpServer/elicitation/request`, `mcp_tool_call`) and the runner declined all of them, so Codex could neither read the group state nor send cards. Only Deep Group's own `deep_group` server is approved now; other MCP servers are still declined, and delegation still goes through Deep PTC's authorization card.
+- **Codex could not reach the Deep Group bridge on the desktop app**: the desktop host is DeepSeek Harness.exe running with `ELECTRON_RUN_AS_NODE`, and Codex passes only a few environment variables to MCP servers, so the server never started. On an Electron host `ELECTRON_RUN_AS_NODE=1` is now passed explicitly (also in the Claude MCP config).
+- **Codex turns failed with `store.append(...).catch is not a function`**: the host's record writer returns no promise, and chaining `.catch` when Codex reported its thread id put every turn into the error state. The call is wrapped in a promise first.
+- **Codex tool list**: user-message and reasoning items no longer show as tools; MCP calls show the tool name.
+- **TUI**: ships **2.8.6-tui** alongside the 2.8.6 kernel.
+- **Verification**: 527 main tests passed (6 new, each first confirmed to fail on the 2.8.5 code); in a virtual DSH (isolated rc.5 web instance, the real host loading the plugin) Codex (the MSIX desktop codex.exe) was detected, woken, held two turns on one thread (remembering the first), and called `deep_group_read_state` and `deep_group_send_card` over MCP; the same flow under DeepSeek Harness.exe running as Node confirmed the MCP bridge works in the desktop environment. Claude and Antigravity were not real-run this time.
+
 ## 2.8.5 — 2026-12-11
 
 Deep Group 探测与稳定性改造：跨平台（Windows / macOS / Linux）可靠发现本地 Codex / Claude Code / Antigravity CLI，支持任意自定义安装路径，并保证 Deep Group 失败时绝不拖垮 Deep PTC 其他功能。

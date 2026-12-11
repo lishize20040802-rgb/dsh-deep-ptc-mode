@@ -1,5 +1,19 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.6 · 2026-12-11
+
+- **单元测试**：Windows（Node 24）主包 527 项全部通过（0 跳过，新增 6 项，均先确认在 2.8.5 代码上失败）：
+  - `test/layer.test.mjs`（1 项）：`startLayer` 只把清理函数交给宿主，对象、字符串等返回值被丢弃。
+  - `test/deep-group-codex.test.mjs`（5 项）：Deep Group 核心层 `apply` 不返回对象且 manager 保持绑定；Electron 宿主才给 MCP 传 `ELECTRON_RUN_AS_NODE`；只批准 `deep_group` 的 MCP 工具请求；Codex runner 回应批准请求并按工具名记录 MCP 调用；宿主记录函数同步返回时 Codex 回合正常完成。
+- **检查**：`npm run check` 通过（记录 2.8.6 热更新导出与契约快照）；`npm run check:tui` 通过；TUI 测试 10 项在临时副本（以 junction 解析主包）中全部通过（仓库内 `npm run test:tui` 的 runtime 测试仍因包名自引用无法解析而失败，与 2.8.5 相同的既有环境问题）。
+- **虚拟 DSH 实测**：隔离的 rc.5 Web 实例（独立 DSH_HOME / HOME，不触碰本机 DSH）由真实宿主加载插件；先复现 2.8.5 的 `clis: []`（核心层 apply 后被卸载），修复后：探测到 Codex（MSIX 桌面版 `codex.exe`）、Claude、Antigravity；在深度 PTC 会话中唤醒 Codex，第一轮经 MCP 调用 `deep_group_read_state` 返回四个成员，第二轮在同一线程里经 `deep_group_send_card` 给 DSH 发出提醒卡并复述上一轮内容。另以 DeepSeek Harness.exe（`ELECTRON_RUN_AS_NODE`）运行 runner + 真实桥：修复前 Codex 回复 NO-MCP、桥零调用，修复后桥收到 `readState`。
+- **未做 / 边界**：Claude 与 Antigravity 未实测（本次只改 Codex 路径与公共层）；未在本机 DSH 桌面版上安装验证（等发布后由用户更新）。
+
+- **Unit tests**: all 527 main tests passed on Windows (Node 24, 0 skipped, 6 new, each first confirmed to fail on the 2.8.5 code): 1 in `test/layer.test.mjs` (`startLayer` hands the host only a dispose function and drops objects, strings and other results) and 5 in `test/deep-group-codex.test.mjs` (the Deep Group core layer's apply resolves to nothing and keeps the manager bound; `ELECTRON_RUN_AS_NODE` is passed to MCP only on an Electron host; only `deep_group` MCP tool requests are approved; the Codex runner answers the approval and records MCP calls by tool name; a Codex turn completes when the host record writer returns nothing).
+- **Checks**: `npm run check` passed (2.8.6 live-update exports and contract snapshots recorded); `npm run check:tui` passed; the 10 TUI tests passed in a scratch copy with the main package junctioned in (inside the repo `npm run test:tui` still fails on the runtime test because the package self-reference does not resolve, the same pre-existing environment issue as 2.8.5).
+- **Virtual-DSH live run**: an isolated rc.5 web instance (own DSH_HOME / HOME, the local DSH untouched) loaded the plugin through the real host. It first reproduced 2.8.5's `clis: []` (the core layer unloaded after apply); after the fix it detected Codex (the MSIX desktop `codex.exe`), Claude and Antigravity; in a Deep PTC conversation Codex was woken, its first turn called `deep_group_read_state` over MCP and listed the four members, and its second turn, on the same thread, sent DSH a reminder card via `deep_group_send_card` and recalled the first turn. The runner with a real bridge under DeepSeek Harness.exe (`ELECTRON_RUN_AS_NODE`) answered NO-MCP with zero bridge calls before the fix and reached `readState` after it.
+- **Not done / boundaries**: Claude and Antigravity were not real-run (only the Codex path and the shared layer changed); not installed on the local DSH desktop app (the user updates after release).
+
 ## 2.8.5 · 2026-12-11
 
 - **单元测试**：Windows（Node 24）主包 521 项全部通过（0 跳过，新增 11 项）：
