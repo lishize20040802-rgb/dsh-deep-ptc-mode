@@ -1,5 +1,25 @@
 # Deep PTC 测试报告 / Test report
 
+## 2.8.7 · 2026-12-11
+
+- **单元测试**：Windows（Node 24）主包 534 项全部通过（0 跳过，新增 7 项，在 `test/deep-group-turns.test.mjs`）：重启残留的"运行中"显示为空闲且不挡停止/发送；并发发送第二条被拒；发送路由对忙碌成员返回 409；探测在 worker 中运行（假 worker 的成功、报错、超时）且 `listClis` 不等待、`loadClis` 等待；Codex 批准请求与答复按 app-server 协议映射（命令、文件、权限、旧版两种）；越出沙箱的命令等待卡片、批准后 Codex 收到 accept；拒绝回 decline、停止回 cancel、重启后的旧卡片标为已失效。另改了 3 项既有测试：MCP 批准改为所有服务放行；两项路由容错测试改为等待异步的 CLI 列表路由，并加上 `loadClis` 报错的降级。
+- **检查**：`npm run check` 通过（记录 2.8.7 热更新导出与契约快照）；`npm run check:tui` 通过；TUI 测试 10 项在临时副本（以 junction 解析主包）中全部通过。
+- **虚拟 DSH 实测**（隔离的 rc.5 Web 实例，不触碰本机 DSH；Codex 为 MSIX 桌面版 `codex.exe`）：
+  - 新增的 `npm run smoke:group <地址> --approval` 在两个构建上各跑一次均为 PASS：CLI 列表、唤醒、经 MCP 调用 `deep_group_read_state`、Codex 请求在工作区外写文件 → 权限卡片 → 批准 → 文件写成、休眠。
+  - 网页界面：权限请求卡片显示命令、原因和三个按钮，头部计入待批准数；点"拒绝"后 Codex 收到 decline 并回复 DECLINED，文件未写出。
+  - 并发：连发两条，第一条 202、第二条 409 "Codex is already running a turn"。
+  - 重启：Codex 执行 90 秒命令期间停掉 DSH（无残留 Codex/MCP 进程），换装新构建后重启：界面显示空闲，直接发送成功，Codex 接上原线程并复述上一轮回复。
+- **未做 / 边界**：Claude 与 Antigravity 未实测（批准卡片只接了 Codex；另两个 CLI 的运行方式没变）；"本会话允许同类请求"只在单元测试里验证了映射，未实跑；未在本机 DSH 桌面版上安装验证（等发布后由用户更新）。
+
+- **Unit tests**: all 534 main tests passed on Windows (Node 24, 0 skipped, 7 new, in `test/deep-group-turns.test.mjs`): a "running" left by a restart shows idle and blocks neither Stop nor send; a second concurrent send is refused; the send route answers 409 for a busy member; detection runs in a worker (a fake worker's success, error and timeout) and `listClis` never waits while `loadClis` does; Codex approval requests and answers map to the app-server protocol (command, file, permissions, both legacy requests); an out-of-sandbox command waits on a card and Codex gets accept once approved; reject answers decline, Stop answers cancel, and an old card after a restart is marked expired. 3 existing tests changed: MCP approval now allows every server, and the two route fault-isolation tests await the async CLI list route and cover a failing `loadClis`.
+- **Checks**: `npm run check` passed (2.8.7 live-update exports and contract snapshots recorded); `npm run check:tui` passed; the 10 TUI tests passed in a scratch copy with the main package junctioned in.
+- **Virtual-DSH live run** (an isolated rc.5 web instance, the local DSH untouched; Codex is the MSIX desktop `codex.exe`):
+  - The new `npm run smoke:group <URL> --approval` passed on both builds: CLI list, wake, `deep_group_read_state` over MCP, Codex asking to write a file outside its workspace → permission card → approved → file written, sleep.
+  - Web view: the permission card showed the command, the reason and three buttons, and the header counted it; after Reject, Codex got decline and replied DECLINED, and no file was written.
+  - Concurrency: two sends in a row answered 202 and then 409 "Codex is already running a turn".
+  - Restart: DSH was stopped while Codex ran a 90-second command (no Codex/MCP process left behind), the new build installed and DSH restarted: the view showed idle, a send went straight through, and Codex resumed its thread and recalled its earlier reply.
+- **Not done / boundaries**: Claude and Antigravity were not real-run (approval cards are wired for Codex only; the other two CLIs run as before); "Allow similar requests this session" is verified as a mapping in unit tests only, not live; not installed on the local DSH desktop app (the user updates after release).
+
 ## 2.8.6 · 2026-12-11
 
 - **单元测试**：Windows（Node 24）主包 527 项全部通过（0 跳过，新增 6 项，均先确认在 2.8.5 代码上失败）：

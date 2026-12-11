@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.8.7 — 2026-12-11
+
+Deep Group 稳定性版本：Codex 出沙箱的请求改成卡片由你批准，放开所有 MCP 工具，修好"卡在运行中"、并发发送和后台探测，并加上发布前的真实宿主冒烟测试。
+
+- **Codex 出沙箱的请求改为卡片批准**：Codex 在 workspace-write 沙箱里运行，在工作区外执行命令、改文件或申请额外权限（网络、写目录）时会发批准请求（`item/commandExecution/requestApproval`、`item/fileChange/requestApproval`、`item/permissions/requestApproval`，以及旧版 `execCommandApproval` / `applyPatchApproval`）。现在每个请求变成一张"权限请求"卡片（`cli_approval`），显示命令、目录、原因和要写的路径；可选"仅批准本次""本会话允许同类请求"（对应 Codex 的 acceptForSession）或"拒绝"。Codex 在你决定前一直等待。停止、休眠、清空线程时等待中的请求按"取消"答复；DSH 重启后旧卡片无人等待，点击时标为"已失效"。这类卡片只给你看，不进 DSH 的上下文。此前旧代码按请求里的 `availableDecisions` 作答，而 Codex 0.177 的请求不带这个字段，于是这类请求全部被直接拒绝。
+- **放开所有 MCP 服务的工具调用**：Codex 每次调用 MCP 工具前的确认（`mcp_tool_call`）不再只批准 `deep_group`，所有服务都批准；其他需要填表的询问仍拒绝。
+- **重启后卡在"运行中"**：DSH 在 CLI 回合中途重启后，成员状态停在"运行中"，停止按钮无效、发送报"已在运行"。现在以内存里的回合锁为准：没有回合在跑时界面显示空闲，停止和唤醒会把残留状态改为空闲并注明"上一轮因 DSH 重启而中断"，发送直接可用。
+- **并发发送**：两条消息几乎同时发给同一个 CLI 时，第二条会覆盖第一条的回合。现在在第一个 await 之前加锁，第二条直接被拒绝。
+- **发送错误回到界面**：发送路由原先总是返回 202，忙碌、空消息等错误只写日志。现在这类错误在路由里先检查，返回 409 和原因，界面显示错误并把草稿放回输入框。
+- **CLI 探测移到 worker 线程**：探测要同步运行几个子进程（约 0.9 秒），每分钟缓存过期时会卡住宿主一次。现在探测在 worker 线程里运行，CLI 列表路由等待结果，其他地方先用缓存并在后台刷新；探测结果变化时推送新状态。
+- **发布前冒烟测试**（新增 `scripts/smoke-deep-group.mjs`，`npm run smoke:group <虚拟 DSH 地址> [--approval]`）：对真实宿主检查 CLI 列表路由、唤醒、一轮经 MCP 调用 `deep_group_read_state`；加 `--approval` 时让 Codex 往工作区外写文件，批准卡片后确认文件写成。单元测试直接调用各层，看不到宿主怎样处理插件；2.8.5 的问题就是单元测试全过、宿主却卸载了 Deep Group 层。之后凡是改到 Deep Group 的发布都先跑这一步。
+- **TUI 同步发 2.8.7-tui**：依赖主包 2.8.7 内核；TUI 不显示 Deep Group 卡片，界面不变。
+- **验证**：主包 534 项测试全部通过（新增 7 项）；虚拟 DSH 中冒烟测试（含批准写文件）通过；在网页界面上看到权限请求卡片并点击拒绝，Codex 收到拒绝、文件未写出；两次并发发送，第二次返回 409；Codex 回合进行中重启 DSH，重启后界面显示空闲，直接发送成功并接上原线程。
+
+Deep Group reliability release: Codex's out-of-sandbox requests become cards you approve, every MCP server's tools are allowed, the stuck "running" state, concurrent sends and blocking detection are fixed, and a real-host smoke test is added for releases.
+
+- **Codex's out-of-sandbox requests become approval cards**: Codex runs in the workspace-write sandbox and asks before running a command, changing files or taking extra permissions (network, writable folders) outside the workspace (`item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `item/permissions/requestApproval`, and the legacy `execCommandApproval` / `applyPatchApproval`). Each request now becomes a "Permission request" card (`cli_approval`) showing the command, folder, reason and paths to write, with Approve once, Allow similar requests this session (Codex's acceptForSession) or Reject; Codex waits until you decide. Stop, sleep and clearing the thread answer waiting requests as cancelled; after a DSH restart nothing waits for an old card, and deciding it marks it expired. These cards are for you only and stay out of DSH's context. Before, the old code answered from the request's `availableDecisions`, which Codex 0.177 does not send, so every such request was declined outright.
+- **Every MCP server's tool calls are allowed**: the confirmation Codex asks before each MCP tool call (`mcp_tool_call`) is approved for all servers, not only `deep_group`. Other form questions are still declined.
+- **Stuck "running" after a restart**: when DSH restarted during a CLI turn, the member stayed "running", Stop did nothing and sending failed with "already running". The in-memory turn lock now decides: with no turn in flight the view shows idle, Stop and wake settle the leftover state to idle with "The previous turn ended when DSH restarted.", and sending just works.
+- **Concurrent sends**: two messages sent to one CLI at almost the same time let the second overwrite the first's turn. The lock is now taken before the first await, and the second send is refused.
+- **Send errors reach the view**: the send route always answered 202, and errors such as busy or empty text only reached the log. They are now checked in the route and answered with 409 and the reason; the view shows it and puts the draft back.
+- **CLI detection runs in a worker thread**: detection runs a few child processes synchronously (about 0.9 s) and blocked the host once a minute when the cache expired. It now runs in a worker; the CLI list route waits for it, everything else uses the cache and refreshes in the background, and a changed result pushes a new state.
+- **Release smoke test** (new `scripts/smoke-deep-group.mjs`, `npm run smoke:group <virtual DSH URL> [--approval]`): against a real host it checks the CLI list route, wake, and one turn calling `deep_group_read_state` over MCP; with `--approval` Codex writes a file outside its workspace, the card is approved, and the file is checked. Unit tests call the layers directly and cannot see what the host does with the plugin; 2.8.5 passed every unit test while the host unloaded the Deep Group layer. Every release touching Deep Group runs it first.
+- **TUI**: ships **2.8.7-tui** alongside the 2.8.7 kernel; the TUI shows no Deep Group cards, so nothing changes there.
+- **Verification**: 534 main tests passed (7 new); the smoke test (with the approved write) passed in a virtual DSH; in the web view the permission card was shown and rejected, Codex got the decline and the file was not written; of two concurrent sends the second got 409; DSH was restarted during a Codex turn, the view showed idle afterwards, and a send went straight through on the same thread.
+
 ## 2.8.6 — 2026-12-11
 
 修复 Deep Group 在真实 DSH 里探测不到任何本地 CLI（包括本机 Codex），并让 Codex 在 Deep Group 里真正可用。

@@ -1,16 +1,26 @@
 # Deep PTC mode
 
-[中文](README.zh.md) · MIT · **2.8.6** / TUI **2.8.6-tui**
+[中文](README.zh.md) · MIT · **2.8.7** / TUI **2.8.7-tui**
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Plugin workflows and verification](COMPATIBILITY.md)
 
-> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.6) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.6-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
+> **Two parallel packages per release**: this repository publishes both the normal DeepSeek Harness package **dsh-deep-ptc-mode** (2.8.7) and the dsh-TUI terminal package **dsh-deep-ptc-tui** (2.8.7-tui) from the same kernel. They differ in surface and in which layers load: the TUI package skips desktop/web-only features (notices, sounds, DSH Go, web routes), and by long-term policy never implements deep creative mode or the virtual DSH; the normal package carries no TUI adaptation. See [tui/README.md](tui/README.md).
 
 
 
 Deep PTC is a DeepSeek Harness agent mode with progress reports, clarifying questions, task-size planning, and interruptible background work. It builds on the installed official PTC preset with selectable shells, on-demand tools and skills, and a two-layer preset identity adapter for third-party plugins. Cards face both you and the model: you see a clear card, the model reads precise context with ids, sources and states; the task system first asks what is unclear, then files the goals, requirements and acceptance checks in your messages as numbered items with your own words, and the model starts changing things only after you confirm. Interactive cards are uncapped, project cards and the task brief hold far more records, and acceptance is verified as the work proceeds, with every task you add mid-way bringing its own checks. Dropping, changing or adding work mid-way goes through an adjustment card with old and new side by side, and applies when you confirm. While a card waits for you, the conversation waits too. Every skill this plugin and DSH can load is listed in settings with its own model-visibility switch. Alert sounds are adjustable and can use your own clipped audio. When you want to step away, turn on **deep sleep** in the side panel: the model asks every open question in one batch, and after you confirm the settings it works on its own until the objective is complete without interrupting you again. Since 2.7.5, prompts and cards change only by appending and are rearranged at compaction, so rewrites of earlier context no longer void the cache. In a virtual DSH run of the same development task, compared with 2.7.2, card text in the last request fell from about 73,000 to about 10,600 characters and cache misses from 240,000 to 183,000 tokens.
 
 The panel sits beside the conversation and shows the environment, Deep sleep mode, Deep creative mode with the virtual DSH, subagents, jobs, output files, SSH connections and tool state. The panel width can be dragged. The capsule expands or collapses it; it sits below the composer by default and can move into the toolbar or be hidden. Deep PTC also has its own settings page. Visual effects are lightweight and start off when an appearance plugin is installed.
+
+## Changes in 2.8.7
+
+Deep Group reliability release; see the [changelog](CHANGELOG.md) for details.
+
+- **Codex asks you before leaving its sandbox**: a command, file change or extra permission outside the workspace becomes a permission card (allow once, allow similar requests this session, or reject). Before, Codex 0.177 had every such request declined without asking.
+- **MCP tools of every server work for Codex**, not only Deep Group's own.
+- **No more stuck "running"**: a turn cut off by a DSH restart no longer blocks Stop, wake or send; two sends at once are refused cleanly, and send errors now show in the view.
+- **CLI detection runs in a worker** instead of blocking DSH for about a second each minute.
+- **Verification**: 534 tests passed (7 new); a new release smoke test (`npm run smoke:group`) passed against a virtual DSH with real Codex, including an approved write; **2.8.7-tui** ships alongside.
 
 ## Changes in 2.8.6
 

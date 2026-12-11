@@ -158,6 +158,8 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
 
   const memberName = (id, t) => id === 'user' ? t('projectYou') : id === 'all' ? t('groupAllMembers') : (MEMBER_NAME[id] ?? id);
 
+  const APPROVAL_TITLE_KEYS = { command: 'groupApprovalCommand', file: 'groupApprovalFile', permissions: 'groupApprovalPermissions' };
+
   function kindLabel(kind, t) {
     const map = {
       reminder: 'groupKindReminder',
@@ -166,6 +168,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       question: 'groupKindQuestion',
       task_delegation: 'groupKindDelegation',
       ui_card: 'groupKindUiCard',
+      cli_approval: 'groupKindApproval',
     };
     return t(map[kind] ?? 'groupKindReminder');
   }
@@ -179,6 +182,8 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       approved: 'groupStatusApproved',
       rejected: 'groupStatusRejected',
       completed: 'groupStatusCompleted',
+      cancelled: 'groupStatusCancelled',
+      expired: 'groupStatusExpired',
     };
     return t(map[status] ?? 'groupStatusOpen');
   }
@@ -259,16 +264,18 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       finally { setBusy(false); }
     }
 
-    const pendingAuth = card.kind === 'task_delegation' && card.status === 'pending_auth';
-    const canReply = !compact && card.kind !== 'ui_card' && !pendingAuth && card.status !== 'rejected';
+    const approval = card.kind === 'cli_approval';
+    const pendingAuth = (card.kind === 'task_delegation' || approval) && card.status === 'pending_auth';
+    const canReply = !compact && card.kind !== 'ui_card' && !approval && !pendingAuth && card.status !== 'rejected';
 
     return h('article', { className: 'dpt-dg-card', 'data-kind': card.kind, 'data-tone': card.tone, 'data-compact': compact ? '' : undefined },
       h('header', { className: 'dpt-dg-card-head' },
         h('span', { className: 'dpt-dg-badge', 'data-tone': card.tone }, kindLabel(card.kind, t)),
         h('span', { className: 'dpt-dg-route' }, `${memberName(card.from, t)} → ${memberName(card.to, t)}`),
         h('span', { className: 'dpt-dg-status', 'data-status': card.status }, statusLabel(card.status, t))),
-      h('div', { className: 'dpt-dg-card-title' }, card.title),
-      card.severity ? h('div', { className: 'dpt-dg-meta' }, `${t('groupSeverity')}: ${card.severity}`) : null,
+      h('div', { className: 'dpt-dg-card-title' }, approval && APPROVAL_TITLE_KEYS[card.severity]
+        ? `${memberName(card.from, t)} · ${t(APPROVAL_TITLE_KEYS[card.severity])}` : card.title),
+      card.severity && !approval ? h('div', { className: 'dpt-dg-meta' }, `${t('groupSeverity')}: ${card.severity}`) : null,
       card.summary ? h('p', { className: 'dpt-dg-summary' }, card.summary) : null,
       card.repro ? h('div', { className: 'dpt-cc-callout', 'data-tone': 'warn' }, card.repro) : null,
       Array.isArray(card.blocks) && card.blocks.length
@@ -287,7 +294,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
       pendingAuth ? h('div', { className: 'dpt-dg-actions' },
         h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary', disabled: busy, onClick: () => { void decide('once'); } }, t('groupApproveOnce')),
         h('button', { type: 'button', className: 'dpt-btn', disabled: busy, onClick: () => { void decide('session'); } },
-          tf(t, 'groupApproveSession', { from: memberName(card.from, t), to: memberName(card.to, t) })),
+          approval ? t('groupApproveSimilar') : tf(t, 'groupApproveSession', { from: memberName(card.from, t), to: memberName(card.to, t) })),
         h('button', { type: 'button', className: 'dpt-btn dpt-btn-danger', disabled: busy, onClick: () => { void decide('reject'); } }, t('groupReject'))) : null,
       canReply && !replyOpen ? h('div', { className: 'dpt-dg-actions' },
         h('button', { type: 'button', className: 'dpt-link', onClick: () => setReplyOpen(true) }, t('groupReplyCard'))) : null,
@@ -344,8 +351,9 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     if (!active) return null;
 
     const awake = Array.isArray(state.awake) ? state.awake : CLI_IDS.filter(id => state.members?.[id]?.awake === true);
-    const pendingCards = (state.cards ?? []).filter(card => card.kind === 'task_delegation' && card.status === 'pending_auth');
-    const recentCards = (state.cards ?? []).filter(card => !(card.kind === 'task_delegation' && card.status === 'pending_auth')).slice(-5).reverse();
+    const waitsForUser = card => (card.kind === 'task_delegation' || card.kind === 'cli_approval') && card.status === 'pending_auth';
+    const pendingCards = (state.cards ?? []).filter(waitsForUser);
+    const recentCards = (state.cards ?? []).filter(card => !waitsForUser(card)).slice(-5).reverse();
     const authRules = Object.values(state.authorizations ?? {});
 
     async function openMemberTab(memberId) {

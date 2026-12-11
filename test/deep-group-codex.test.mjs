@@ -47,11 +47,12 @@ test('Codex gets ELECTRON_RUN_AS_NODE for the MCP server only on an Electron hos
   assert.ok(!plain.some(arg => arg.includes('ELECTRON_RUN_AS_NODE')));
 });
 
-test('Codex MCP approvals: Deep Group tools are approved, other servers are still declined', () => {
+test('Codex MCP approvals: every server\'s tool calls are approved (2.8.7), other elicitations declined', () => {
   const ask = (serverName, kind = 'mcp_tool_call') => codexElicitationResponse({ serverName, mode: 'form', _meta: { codex_approval_kind: kind, tool_name: 'x' }, requestedSchema: { type: 'object', properties: {} } });
   assert.deepEqual(ask('deep_group'), { action: 'accept', content: {}, _meta: null });
-  assert.equal(ask('codex_apps').action, 'decline');
+  assert.deepEqual(ask('codex_apps'), { action: 'accept', content: {}, _meta: null });
   assert.equal(ask('deep_group', 'something_else').action, 'decline');
+  assert.equal(codexElicitationResponse({ serverName: 'x', mode: 'form', _meta: null, message: 'Your name?' }).action, 'decline');
   assert.equal(codexElicitationResponse(undefined).action, 'decline');
 });
 
