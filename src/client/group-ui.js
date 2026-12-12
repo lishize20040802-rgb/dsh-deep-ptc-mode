@@ -158,7 +158,9 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
     const messages = Array.isArray(state.threads?.[member]) ? state.threads[member] : [];
     const cardsById = new Map((state.cards ?? []).map(c => [c.id, c]));
     const stream = state.streams?.[member];
-    const running = memberState.status === 'running' || sending;
+    const running = memberState.status === 'running' || Boolean(stream) || sending;
+    const steering = member === 'codex' && Boolean(stream?.id);
+    const canSend = !sending && (steering || (!running && !configuring && !loadingCatalog && !catalog?.permissionBlocked));
     const uiSettings = resolveUiSettings(member, memberState, catalog, t);
     const workspacePath = typeof state.workspace === 'string' ? state.workspace : '';
     const workspaceName = workspaceFolderName(workspacePath);
@@ -220,12 +222,14 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
 
     async function send() {
       const text = draft.trim();
-      if (!text || running || configuring || loadingCatalog || catalog?.permissionBlocked) return;
+      if (!text || !canSend) return;
       setError('');
       setSending(true);
       setDraft('');
       try {
-        await postAction(sessionId, {
+        await postAction(sessionId, steering ? {
+          op: 'steer', member, text, streamId: stream.id,
+        } : {
           op: 'send',
           member,
           text,
@@ -234,7 +238,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
           permission: uiSettings.permission,
         });
       } catch (err) {
-        setDraft(text);
+        setDraft(current => current ? draft + '\n' + current : draft);
         setError(String(err?.message ?? err));
       } finally {
         setSending(false);
@@ -471,7 +475,7 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
             placeholder: tf(t, 'groupInputPlaceholder', { name: MEMBER_NAME[member] ?? member }),
             onChange: e => setDraft(e.target.value),
             onKeyDown: e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
                 void send();
               }
@@ -520,9 +524,8 @@ export function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeat
                 uiSettings.effortLabel ? h('span', { className: 'dpt-dg-effort-chip' }, uiSettings.effortLabel) : null,
                 h(ChevronDownIcon, null)),
                 portalOrInline(modelMenu)),
-              running
-                ? h('button', { type: 'button', className: 'dpt-btn dpt-btn-danger dpt-dg-send-btn', onClick: () => { void stop(); } }, t('cardStopDefault'))
-                : h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary dpt-dg-send-btn', disabled: configuring || loadingCatalog || catalog?.permissionBlocked || !draft.trim(), onClick: () => { void send(); } }, t('projectSend')))))));
+              running && h('button', { type: 'button', className: 'dpt-btn dpt-btn-danger dpt-dg-send-btn', onClick: () => { void stop(); } }, t('cardStopDefault')),
+              (!running || steering) && h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary dpt-dg-send-btn', disabled: !canSend || !draft.trim(), onClick: () => { void send(); } }, t(steering ? 'groupSteer' : 'projectSend')))))));
   }
 
   return {

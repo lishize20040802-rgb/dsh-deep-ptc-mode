@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.9 — 2026-12-12
+
+在 Deep Group 的 Codex 页签中，回答进行时按 Enter 或点击「追加」，即可把新要求发到当前回合。「停止」仍可用。若回合已结束或 Codex 拒收，输入框会保留草稿。中文输入法选字时按回车不会误发。
+
+同步依赖 dsh-deep-ptc-mode@2.8.9。本次追加消息功能仅适用于桌面和网页端的 Deep Group Codex 页签，终端交互保持不变。
+
+In the Deep Group Codex tab, press Enter or click Steer during a reply to add instructions to the current turn. Stop remains available. A rejected follow-up stays in the composer. Pressing Enter to confirm IME input no longer sends a message. The companion 2.8.9-tui package updates its core dependency.
+
 ## 2.8.8 — 2026-12-12
 
 - **Deep Group 独立对话**。成员页签使用完整对话区，自动跟随主会话工作区。输入框左下角可选权限，右下角可选模型和推理强度。选项来自本机 CLI，支持时默认自动审查。

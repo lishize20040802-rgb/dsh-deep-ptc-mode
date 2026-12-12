@@ -702,6 +702,24 @@ test('options route and GroupChatView expose bottom-left permission picker (defa
     assert.equal(actionsSent.at(-1).op, 'configure');
     assert.equal(actionsSent.at(-1).permission, 'workspace-write');
 
+    await TestRenderer.act(async () => {
+      GROUP_STORE.setStream('sess-ui', 'codex', { id: 'live', text: 'working' });
+    });
+    const input = () => tree.root.findByProps({ className: 'dpt-dg-composer-input' });
+    const button = label => tree.root.findAllByType('button').find(n => textOf(n) === label);
+    assert.ok(button('cardStopDefault'));
+    await TestRenderer.act(async () => { input().props.onChange({ target: { value: '追加' } }); });
+    assert.equal(button('groupSteer').props.disabled, false);
+    const enter = isComposing => input().props.onKeyDown({ key: 'Enter', nativeEvent: { isComposing }, preventDefault() {} });
+    await TestRenderer.act(async () => { enter(true); });
+    assert.equal(actionsSent.at(-1).op, 'configure');
+    await TestRenderer.act(async () => { enter(false); });
+    assert.deepEqual(actionsSent.at(-1), { op: 'steer', member: 'codex', streamId: 'live', text: '追加', sessionId: 'sess-ui' });
+    await TestRenderer.act(async () => { input().props.onChange({ target: { value: 'retry' } }); });
+    globalThis.fetch = async () => ({ ok: false, json: async () => ({ error: 'turn ended' }) });
+    await TestRenderer.act(async () => { button('groupSteer').props.onClick(); });
+    assert.equal(input().props.value, 'retry');
+
     tree.unmount();
   } finally {
     globalThis.fetch = origFetch;
