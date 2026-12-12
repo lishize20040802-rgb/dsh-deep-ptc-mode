@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { catalogDigest, catalogEntries, catalogMessageOf, catalogSource, catalogText, readCatalogSource } from '../lib/skill/skill-catalog.mjs';
@@ -265,4 +265,18 @@ test('the local renderer matches the host frame and the name grammar', () => {
   assert.match(text, /Base directory for this skill: \/tmp\/skills/u);
   assert.match(text, /<skill_instructions>\n# body\n<\/skill_instructions>/u);
   assert.match(renderSkillContent({ name: 'x', provider: 'p', content: 'b', resourceBase: { kind: 'opaque', description: 'd' } }), /Resources for this skill: d/u);
+});
+
+test('invalid skill preferences are preserved, and a recovered file accepts queued changes', async () => {
+  const directory = temporary();
+  const store = createSkillStore({ directory });
+  const path = join(directory, 'skills.json');
+  writeFileSync(path, '{"hidden":');
+  await assert.rejects(store.rememberAsync([]), SyntaxError);
+  await assert.rejects(store.setHiddenAsync('sample', true), SyntaxError);
+  assert.equal(readFileSync(path, 'utf8'), '{"hidden":');
+  writeFileSync(path, '{"hidden":["old"]}');
+  await Promise.all([store.setHiddenAsync('sample', true), store.rememberAsync([{ name: 'sample' }])]);
+  assert.deepEqual(store.hidden(), ['old', 'sample']);
+  assert.equal(store.known()[0].name, 'sample');
 });

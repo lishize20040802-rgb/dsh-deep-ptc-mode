@@ -6,10 +6,10 @@ import snapshot from '../lib/preset/preset.json' with { type: 'json' };
 import { deriveDeepPtc, personaFrom, PRESET_META, walkRows } from '../lib/preset/model.mjs';
 import { join } from 'node:path';
 import { loadCreativePreset, loadOfficialPreset, OFFICIAL_PRESET_SPECIFIER, parseCreativeDocument, parseOfficialExecutors, parseOfficialPreset, PRESET_PATH_ENV } from '../lib/preset/upstream.mjs';
-import { assertDerivation, assertPeerCoverage, requiredPeerPackages } from '../scripts/check.mjs';
+import { check, assertDerivation, assertPeerCoverage, requiredPeerPackages } from '../scripts/check.mjs';
 
 const fixtureUrl = name => new URL(`fixtures/${name}`, import.meta.url);
-const current = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.2-rc.1.patch.yml'), 'utf8'));
+const current = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.2-rc.5.patch.yml'), 'utf8'));
 const older = () => parseOfficialPreset(readFileSync(fixtureUrl('ptc-0.2.1-rc.3.patch.yml'), 'utf8'));
 const derive = (upstream, overrides = {}) => deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '', ...overrides }, 'win32');
 
@@ -262,3 +262,12 @@ test('running-host registry compositions override filesystem assumptions and are
   name='runtime_b';assert.equal((await loadCurrentPreset(registry)).preset.plugins[0].name,'runtime_b');
  }finally{if(saved===undefined)delete process.env.DSH_DEEP_PTC_PRESET;else process.env.DSH_DEEP_PTC_PRESET=saved;}
 });
+
+for (const version of ['0.2.2-rc.1', '0.2.2-rc.5']) {
+  test(`live declaration ${version} composes across platform settings`, () => {
+    const result = check(fixtureUrl(`ptc-${version}.patch.yml`));
+    assert.ok(result.environmentsChecked >= 10);
+    const base = parseOfficialExecutors(readFileSync(fixtureUrl(`base-${version}.patch.yml`), 'utf8'));
+    assert.ok(base.bash && base.pwsh);
+  });
+}

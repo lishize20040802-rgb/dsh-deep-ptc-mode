@@ -192,3 +192,41 @@ test('rejecting the card declines; Stop cancels it; a card from an ended turn ex
   assert.equal(state().cards.find(item => item.id === 'ga-old').status, 'expired');
   await manager.dispose();
 });
+
+test('interrupt breaks a Codex handshake even when no turn ID is available', async () => {
+  const { child } = fakeCodex(() => assert.fail('no turn may start'));
+  child.stdin.removeAllListeners('data');
+  const initialized = Promise.withResolvers();
+  child.stdin.once('data', () => initialized.resolve());
+  const { manager, session } = harness({
+    runnerFactory: (_, opts) => createCodexRunner({ ...opts, spawn: () => child }),
+  });
+  try {
+    const turn = manager.sendToCli(session, 'codex', 'stop at startup');
+    await initialized.promise;
+    await manager.interrupt(session, 'codex');
+    assert.equal((await turn).interrupted, true);
+    assert.equal(child.exitCode, 0);
+    assert.doesNotThrow(() => manager.checkSend(session, 'codex', 'retry'));
+  } finally { await manager.dispose(); }
+});
+
+test('releasing a session stops its runner and ignores late output', async () => {
+  const started = Promise.withResolvers();
+  const response = Promise.withResolvers();
+  let stops = 0;
+  const { manager, session, state } = harness({ runnerFactory: () => ({
+    send() { started.resolve(); return response.promise; },
+    stop() { stops++; },
+  }) });
+  try {
+    const turn = manager.sendToCli(session, 'codex', 'test');
+    await started.promise;
+    manager.releaseSession(session);
+    response.resolve({ text: 'stale', nativeSessionId: 'stale' });
+    assert.equal((await turn).interrupted, true);
+    assert.equal(stops, 1);
+    assert.equal(state().threads.codex.some(item => item.text === 'stale'), false);
+    assert.notEqual(state().members.codex.nativeSessionId, 'stale');
+  } finally { await manager.dispose(); }
+});

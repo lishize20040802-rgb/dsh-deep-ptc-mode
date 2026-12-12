@@ -287,6 +287,7 @@
     "creative/sleep-virtual-quota.mjs:DEFAULT_USES": 20,
     "creative/sleep-virtual-quota.mjs:MAX_USES": 200,
     "creative/virtual-approval.mjs:NOT_AUTHORIZED": "Testing in the virtual DSH is not authorized in this conversation. The approval card could not be shown (conversation cards may be off). Ask the user to open the virtual DSH from the side panel (Deep creative mode): you can then test in that run. If the user declined the approval card, respect that refusal.",
+    "creative/virtual-cleanup.mjs:PREFIX": "deep-ptc-preview-",
     "creative/virtual-dsh-tool.mjs:inject": [
       "tools"
     ],
@@ -369,6 +370,12 @@
         "vendor": "Google"
       }
     },
+    "group/cli-options.mjs:DEFAULT_AUTO_REVIEW_PERMISSION": {
+      "codex": "auto-review",
+      "antigravity": "auto",
+      "claude": "auto"
+    },
+    "group/cli-options.mjs:GROUP_OPTIONS_PATH": "/deep-ptc/group/options",
     "group/cli-runners.mjs:BRIDGE_CLI_PATH": "<repo>\\lib\\group\\bridge-cli.mjs",
     "group/cli-runners.mjs:CODEX_APPROVAL_METHODS": [
       "item/commandExecution/requestApproval",
@@ -378,6 +385,13 @@
       "applyPatchApproval"
     ],
     "group/cli-runners.mjs:MCP_SERVER_PATH": "<repo>\\lib\\group\\mcp-server.mjs",
+    "group/codex-runner.mjs:CODEX_APPROVAL_METHODS": [
+      "item/commandExecution/requestApproval",
+      "item/fileChange/requestApproval",
+      "item/permissions/requestApproval",
+      "execCommandApproval",
+      "applyPatchApproval"
+    ],
     "group/group-context.mjs:name": "deep-ptc-group",
     "group/group-routes.mjs:GROUP_ACTION_PATH": "/deep-ptc/group/action",
     "group/group-routes.mjs:GROUP_CLIS_PATH": "/deep-ptc/group/clis",
@@ -642,6 +656,8 @@
         }
       }
     ],
+    "group/runner-context.mjs:BRIDGE_CLI_PATH": "<repo>\\lib\\group\\bridge-cli.mjs",
+    "group/runner-context.mjs:MCP_SERVER_PATH": "<repo>\\lib\\group\\mcp-server.mjs",
     "index.mjs:inject": [
       "agentPresets"
     ],
@@ -728,7 +744,7 @@
     "preset/freshness.mjs:CHECK_TIMEOUT_MS": 5000,
     "preset/model.mjs:BASE_SNAPSHOT": {
       "source": "@deepseek-ai/dsh-base/cordis.patch.yml",
-      "verifiedUpstream": "0.2.2-rc.1",
+      "verifiedUpstream": "0.2.2-rc.5",
       "bash": {
         "name": "@deepseek-ai/dsh-bash-sandbox",
         "config": {
@@ -1261,7 +1277,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -1330,6 +1349,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -1425,6 +1448,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -1629,7 +1655,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -1698,6 +1727,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -1793,6 +1826,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -1992,7 +2028,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -2061,6 +2100,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -2156,6 +2199,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -2361,7 +2407,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -2430,6 +2479,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -2525,6 +2578,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -2730,7 +2786,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -2799,6 +2858,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -2894,6 +2957,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -3099,7 +3165,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -3168,6 +3237,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -3263,6 +3336,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -3462,7 +3538,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -3531,6 +3610,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -3626,6 +3709,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -3825,7 +3911,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -3894,6 +3983,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -3989,6 +4082,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -4194,7 +4290,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -4263,6 +4362,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -4358,6 +4461,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -4557,7 +4663,10 @@
           "config": [
             {
               "id": "tool-subagent-control",
-              "name": "@deepseek-ai/dsh-tool-subagent-control"
+              "name": "@deepseek-ai/dsh-tool-subagent-control",
+              "config": {
+                "interrupt": false
+              }
             },
             {
               "id": "tool-subagent",
@@ -4626,6 +4735,10 @@
         {
           "id": "present",
           "name": "@deepseek-ai/dsh-tool-present"
+        },
+        {
+          "id": "tool-office",
+          "name": "@deepseek-ai/dsh-tool-office"
         },
         {
           "id": "tool-plugin-manager",
@@ -4721,6 +4834,9 @@
               },
               {
                 "name": "@deepseek-ai/dsh-tool-present"
+              },
+              {
+                "name": "@deepseek-ai/dsh-tool-office"
               }
             ],
             "sdkProvider": "@deepseek-ai/dsh-tool-executor-ptc",
@@ -5159,6 +5275,7 @@
     "approval/request",
     "llm/stream",
     "loader/volatile-update",
+    "session/disposed",
     "session/event",
     "system-prompt/assemble",
     "tools/execute",
@@ -5205,6 +5322,7 @@
         "@deepseek-ai/dsh-tool-web",
         "@deepseek-ai/dsh-tool-executor-ptc",
         "@deepseek-ai/dsh-tool-present",
+        "@deepseek-ai/dsh-tool-office",
         "@deepseek-ai/dsh-plugin-manager/tools",
         "@deepseek-ai/dsh-plugin-market/tools",
         "dsh-deep-ptc-mode/tool-compatibility",
@@ -5591,6 +5709,7 @@
         "groupComposeCard": "发团队卡片",
         "groupDetectedPath": "路径",
         "groupDetectedSource": "来源",
+        "groupEffortSection": "对话强度",
         "groupEmptyHint": "你的消息会直接发送给本地 CLI 的持久会话；它可读取 Deep PTC 任务卡与项目卡、调用卡片功能，并以卡片和其他智能体协作。",
         "groupEmptyTitle": "直接与 {name} 对话",
         "groupInputPlaceholder": "直接向 {name} 发送消息（Enter 发送，Shift+Enter 换行）…",
@@ -5604,9 +5723,39 @@
         "groupKindUiCard": "Deep PTC 卡片",
         "groupLocalClis": "本地 CLI 成员",
         "groupMcpSynced": "Deep PTC 状态 · MCP 已连通",
+        "groupModelEmpty": "暂未获取到模型列表，将使用 CLI 默认配置",
+        "groupModelFallback": "默认模型",
+        "groupModelLoading": "正在获取模型…",
+        "groupModelMenuTitle": "模型与对话强度",
+        "groupModelSection": "可用模型",
+        "groupModelTriggerAria": "选择模型与对话强度，当前：{model}",
+        "groupNoEffort": "当前模型为固定对话强度",
         "groupNotFound": "未检测到",
         "groupOpenChat": "进入对话",
         "groupPendingAuthTitle": "等你批准（{count}）",
+        "groupPerm_acceptEdits": "自动接受修改",
+        "groupPerm_autoReview": "自动审查",
+        "groupPerm_dontAsk": "静默拒绝未授权操作",
+        "groupPerm_fullAccess": "完全权限",
+        "groupPerm_never": "沙箱静默执行",
+        "groupPerm_plan": "仅规划模式",
+        "groupPerm_readOnly": "仅可查看",
+        "groupPerm_readOnlySilent": "只读（不询问）",
+        "groupPerm_sandboxAuto": "终端沙箱 · 自动审查",
+        "groupPerm_workspaceWrite": "工作区内修改",
+        "groupPermDefaultTag": "默认",
+        "groupPermDesc_acceptEdits": "自动允许工作区内的文件编辑操作",
+        "groupPermDesc_autoReview": "自动审查并放行安全操作，高风险或越界操作前拦截确认",
+        "groupPermDesc_dontAsk": "仅执行预授权工具，其余操作静默跳过",
+        "groupPermDesc_fullAccess": "跳过沙箱与权限询问，直接执行所有操作（仅在信任任务时使用）",
+        "groupPermDesc_never": "在工作区沙箱内直接执行，不弹出交互审批提示",
+        "groupPermDesc_plan": "仅分析与制定计划，不直接执行修改",
+        "groupPermDesc_readOnly": "只读沙箱模式，写入或执行修改命令前需先授权",
+        "groupPermDesc_sandboxAuto": "启用终端沙箱限制并配合自动审查执行",
+        "groupPermDesc_workspaceWrite": "允许在主工作区内修改文件，越界或联网时弹出卡片询问",
+        "groupPermMenuTitle": "权限模式",
+        "groupPermTriggerAria": "选择权限模式，当前：{perm}",
+        "groupPermUnavailable": "没有符合当前限制的权限模式",
         "groupRecentCards": "跨智能体卡片动态",
         "groupRefreshing": "检测中…",
         "groupReject": "拒绝",
@@ -5632,6 +5781,8 @@
         "groupTriggerHint": "展开 Deep Group：唤醒本地 Codex / Claude Code / Antigravity 或查看跨智能体卡片",
         "groupWake": "唤醒",
         "groupWaking": "唤醒中…",
+        "groupWorkspaceBadge": "同工作区：{name}",
+        "groupWorkspaceBoundHint": "已自动建立在主对话同工作区下：{path}",
         "jobCompleted": "已完成",
         "jobEnded": "已结束",
         "jobFailed": "已失败",
@@ -6286,6 +6437,7 @@
         "groupComposeCard": "Send group card",
         "groupDetectedPath": "Path",
         "groupDetectedSource": "Source",
+        "groupEffortSection": "Reasoning effort",
         "groupEmptyHint": "Your messages go straight to the local CLI persistent session. It can read Deep PTC task/project cards, post cards, and collaborate with peer agents via cards.",
         "groupEmptyTitle": "Chat directly with {name}",
         "groupInputPlaceholder": "Message {name} directly (Enter to send, Shift+Enter for newline)…",
@@ -6299,9 +6451,39 @@
         "groupKindUiCard": "Deep PTC card",
         "groupLocalClis": "Local CLI members",
         "groupMcpSynced": "Deep PTC state · MCP connected",
+        "groupModelEmpty": "No models returned yet; CLI default will be used",
+        "groupModelFallback": "Default model",
+        "groupModelLoading": "Loading models…",
+        "groupModelMenuTitle": "Model & reasoning effort",
+        "groupModelSection": "Available models",
+        "groupModelTriggerAria": "Select model and effort, current: {model}",
+        "groupNoEffort": "Fixed reasoning effort for this model",
         "groupNotFound": "Not detected",
         "groupOpenChat": "Open chat",
         "groupPendingAuthTitle": "Awaiting your approval ({count})",
+        "groupPerm_acceptEdits": "Accept Edits",
+        "groupPerm_autoReview": "Auto-review",
+        "groupPerm_dontAsk": "Don't Ask",
+        "groupPerm_fullAccess": "Full Access",
+        "groupPerm_never": "Sandbox Silent",
+        "groupPerm_plan": "Plan Only",
+        "groupPerm_readOnly": "Read Only",
+        "groupPerm_readOnlySilent": "Read Only (no prompts)",
+        "groupPerm_sandboxAuto": "Terminal Sandbox · Auto-review",
+        "groupPerm_workspaceWrite": "Workspace Write",
+        "groupPermDefaultTag": "Default",
+        "groupPermDesc_acceptEdits": "Automatically approve file edits inside the workspace",
+        "groupPermDesc_autoReview": "Automatically review and approve safe operations; gate risky or out-of-workspace actions",
+        "groupPermDesc_dontAsk": "Run pre-approved tools only and silently skip unapproved actions",
+        "groupPermDesc_fullAccess": "Skip sandbox and permission prompts for all actions (use only for trusted tasks)",
+        "groupPermDesc_never": "Execute inside the workspace sandbox without interactive prompts",
+        "groupPermDesc_plan": "Analyze and plan carefully before executing changes",
+        "groupPermDesc_readOnly": "Read-only mode; ask before modifying files or running writes",
+        "groupPermDesc_sandboxAuto": "Enable terminal sandbox restrictions with automatic review",
+        "groupPermDesc_workspaceWrite": "Allow edits in the workspace; ask on a card before acting outside",
+        "groupPermMenuTitle": "Permission mode",
+        "groupPermTriggerAria": "Select permission mode, current: {perm}",
+        "groupPermUnavailable": "No compatible permission mode",
         "groupRecentCards": "Inter-agent card feed",
         "groupRefreshing": "Scanning…",
         "groupReject": "Reject",
@@ -6327,6 +6509,8 @@
         "groupTriggerHint": "Open Deep Group: wake local Codex / Claude Code / Antigravity or review inter-agent cards",
         "groupWake": "Wake",
         "groupWaking": "Waking…",
+        "groupWorkspaceBadge": "Workspace: {name}",
+        "groupWorkspaceBoundHint": "Automatically bound to the main conversation workspace: {path}",
         "jobCompleted": "Completed",
         "jobEnded": "Ended",
         "jobFailed": "Failed",
@@ -6778,6 +6962,11 @@
       "data-dpt-done",
       "data-dpt-group-chat",
       "data-dpt-group-header",
+      "data-dpt-group-model",
+      "data-dpt-group-model-menu",
+      "data-dpt-group-perm",
+      "data-dpt-group-perm-menu",
+      "data-dpt-group-workspace",
       "data-dpt-hidden-command",
       "data-dpt-panel-open",
       "data-dpt-resizing",
@@ -6916,6 +7105,8 @@
       "dpt-dg-auth-list",
       "dpt-dg-auth-row",
       "dpt-dg-badge",
+      "dpt-dg-bar-left",
+      "dpt-dg-bar-right",
       "dpt-dg-blocks",
       "dpt-dg-card",
       "dpt-dg-card-composer",
@@ -6935,8 +7126,14 @@
       "dpt-dg-cli-row",
       "dpt-dg-cli-text",
       "dpt-dg-composer",
+      "dpt-dg-composer-bar",
       "dpt-dg-composer-input",
+      "dpt-dg-composer-wrap",
       "dpt-dg-count",
+      "dpt-dg-effort-box",
+      "dpt-dg-effort-chip",
+      "dpt-dg-effort-grid",
+      "dpt-dg-effort-pill",
       "dpt-dg-empty",
       "dpt-dg-error",
       "dpt-dg-header",
@@ -6944,12 +7141,26 @@
       "dpt-dg-item",
       "dpt-dg-item-sec",
       "dpt-dg-items",
+      "dpt-dg-menu",
+      "dpt-dg-menu-check",
+      "dpt-dg-menu-head",
+      "dpt-dg-menu-list",
+      "dpt-dg-menu-note",
+      "dpt-dg-menu-opt",
+      "dpt-dg-menu-opt-body",
+      "dpt-dg-menu-opt-desc",
+      "dpt-dg-menu-opt-title",
+      "dpt-dg-menu-sec",
       "dpt-dg-messages",
       "dpt-dg-meta",
       "dpt-dg-msg",
       "dpt-dg-msg-body",
       "dpt-dg-msg-card",
       "dpt-dg-msg-meta",
+      "dpt-dg-picker-btn",
+      "dpt-dg-picker-chev",
+      "dpt-dg-picker-label",
+      "dpt-dg-picker-wrap",
       "dpt-dg-pill",
       "dpt-dg-pop-head",
       "dpt-dg-pop-sub",
@@ -6960,6 +7171,7 @@
       "dpt-dg-route",
       "dpt-dg-sec-title",
       "dpt-dg-section",
+      "dpt-dg-send-btn",
       "dpt-dg-session-tag",
       "dpt-dg-status",
       "dpt-dg-streaming-tag",
@@ -6967,8 +7179,10 @@
       "dpt-dg-tag",
       "dpt-dg-tags",
       "dpt-dg-textarea",
+      "dpt-dg-thread",
       "dpt-dg-tools-used",
       "dpt-dg-trigger",
+      "dpt-dg-ws-pill",
       "dpt-diag",
       "dpt-direct",
       "dpt-done",

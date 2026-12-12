@@ -128,7 +128,10 @@
       "config": [
         {
           "id": "tool-subagent-control",
-          "name": "@deepseek-ai/dsh-tool-subagent-control"
+          "name": "@deepseek-ai/dsh-tool-subagent-control",
+          "config": {
+            "interrupt": false
+          }
         },
         {
           "id": "tool-subagent",
@@ -191,6 +194,10 @@
       "name": "@deepseek-ai/dsh-tool-present"
     },
     {
+      "id": "tool-office",
+      "name": "@deepseek-ai/dsh-tool-office"
+    },
+    {
       "id": "tool-plugin-manager",
       "name": "@deepseek-ai/dsh-plugin-manager/tools",
       "disabled": true
@@ -201,6 +208,5 @@
       "disabled": true
     }
   ],
-  "name": "深度PTC模式",
-  "description": "不为 token 省力、任务运行中随时可插话、按任务长短计划、意图不清先问；可选择 WSL、PowerShell、macOS Zsh 或原生 Bash。"
+  "name": "Deep PTC"
 }
