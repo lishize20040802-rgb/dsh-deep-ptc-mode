@@ -110,7 +110,7 @@ test('Codex approval requests and answers follow the app-server protocol', () =>
   assert.deepEqual(codexApprovalResponse('applyPatchApproval', {}, 'reject'), { decision: { denied: { rejection: 'The user declined this request.' } } });
 });
 
-function fakeCodex(onTurn) {
+function fakeCodex(onTurn, onSteer) {
   const child = new EventEmitter();
   child.stdin = new PassThrough();
   child.stdout = new PassThrough();
@@ -132,6 +132,7 @@ function fakeCodex(onTurn) {
       if (msg.method === 'initialize') send({ id: msg.id, result: {} });
       else if (msg.method === 'thread/start') send({ id: msg.id, result: { thread: { id: 'thr' } } });
       else if (msg.method === 'turn/start') { send({ id: msg.id, result: { turn: { id: 'turn' } } }); onTurn(send); }
+      else if (msg.method === 'turn/steer') onSteer(msg, send);
       else if (msg.method === 'turn/interrupt') send({ method: 'turn/completed', params: { turn: { id: 'turn', status: 'interrupted' } } });
       else if (msg.method === undefined && msg.id !== undefined) {
         replies.push(msg.result);
@@ -145,6 +146,49 @@ function fakeCodex(onTurn) {
 
 const askOutsideSandbox = send => send({ id: 7, method: 'item/commandExecution/requestApproval',
   params: { kind: 'command', threadId: 'thr', turnId: 'turn', itemId: 'i', startedAtMs: 0, environmentId: null, command: 'curl https://example.com', cwd: 'C:\\w', reason: 'needs network' } });
+
+test('Codex accepts follow-ups only for the displayed turn and logs acknowledged input once', { timeout: 5000 }, async t => {
+  const requests = [];
+  const fake = fakeCodex(() => {}, (msg, send) => {
+    requests.push(msg.params);
+    send(requests.length === 1 ? { id: msg.id, result: { turnId: 'turn' } }
+      : { id: msg.id, error: { message: 'turn mismatch' } });
+  });
+  const { manager, session, state } = harness({ runnerFactory: (_, options) =>
+    createCodexRunner({ ...options, spawn: () => fake.child }) });
+  t.after(() => manager.dispose());
+  const turn = manager.sendToCli(session, 'codex', 'one');
+  const stream = () => manager.snapshotOf(session.id).streams.codex;
+  while (!stream()) await new Promise(resolve => setTimeout(resolve, 1));
+  const id = stream().id;
+  const steer = (text, target = id) => manager.steerTurn(session, 'codex', target, text);
+  await assert.rejects(steer('stale', 'old'), /ended/u);
+  await steer(' 追加 ');
+  assert.deepEqual(requests, [{ threadId: 'thr', expectedTurnId: 'turn',
+    input: [{ type: 'text', text: '追加', text_elements: [] }] }]);
+  await assert.rejects(steer('rejected'), /turn mismatch/u);
+  assert.deepEqual(state().threads.codex.map(item => item.text), ['one', '追加']);
+  assert.equal(stream().id, id);
+  await manager.interrupt(session, 'codex');
+  assert.equal((await turn).interrupted, true);
+  await assert.rejects(steer('late'), /ended/u);
+  assert.equal(requests.length, 2);
+});
+
+test('a follow-up waiting for Codex startup is cancelled by Stop', { timeout: 5000 }, async t => {
+  const fake = fakeCodex(() => {});
+  fake.child.stdin.removeAllListeners('data');
+  const { manager, session } = harness({ runnerFactory: (_, options) =>
+    createCodexRunner({ ...options, spawn: () => fake.child }) });
+  t.after(() => manager.dispose());
+  const turn = manager.sendToCli(session, 'codex', 'one');
+  const stream = () => manager.snapshotOf(session.id).streams.codex;
+  while (!stream()) await new Promise(resolve => setTimeout(resolve, 1));
+  const rejected = assert.rejects(manager.steerTurn(session, 'codex', stream().id, 'two'), /ended/u);
+  await manager.interrupt(session, 'codex');
+  await rejected;
+  await turn;
+});
 
 async function codexGroup() {
   const fake = fakeCodex(askOutsideSandbox);
