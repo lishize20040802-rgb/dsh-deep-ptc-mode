@@ -1,3 +1,4 @@
+const localPackage = require('./local-package.cjs');
 const { createRequire, registerHooks } = require('node:module');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
@@ -11,9 +12,7 @@ const fromRuntime = createRequire(root + 'package.json');
 const stageRoot = path.resolve(__dirname, '..');
 registerHooks({ resolve(specifier, context, next) {
   if (specifier.startsWith('@deepseek-ai/')) return next(specifier, { ...context, parentURL: pathToFileURL(root + '__integration__.mjs').href });
-  if (specifier === 'dsh-deep-ptc-mode' || specifier.startsWith('dsh-deep-ptc-mode/'))
-    return next(pathToFileURL(path.join(stageRoot, require(path.join(stageRoot, 'package.json')).exports['./' + (specifier.split('/')[1] || '')] ?? 'lib/index.mjs')).href, context);
-  return next(specifier, context);
+  return next(localPackage(specifier) ?? specifier, context);
 } });
 
 (async () => {

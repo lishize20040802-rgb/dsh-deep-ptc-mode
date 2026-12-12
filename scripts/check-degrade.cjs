@@ -1,3 +1,4 @@
+const localPackage = require('./local-package.cjs');
 // A missing optional dependency must switch off tool discovery and quarantine, never the preset. Mounts
 // through the real preset registry and loader; a host without the module or service is simulated.
 //   PTC_RUNTIME_MODULES=/path/to/dsh/node_modules node scripts/check-degrade.cjs
@@ -15,9 +16,7 @@ const unavailable = new Set();
 registerHooks({ resolve(specifier, context, next) {
   if (unavailable.has(specifier)) throw Object.assign(new Error(`Cannot find package '${specifier}'`), { code: 'ERR_MODULE_NOT_FOUND' });
   if (specifier.startsWith('@deepseek-ai/')) return next(specifier, { ...context, parentURL });
-  if (specifier.startsWith('dsh-deep-ptc-mode/'))
-    return next(pathToFileURL(path.join(stage, 'lib', `${specifier.split('/')[1]}.mjs`)).href, context);
-  return next(specifier, context);
+  return next(localPackage(specifier) ?? specifier, context);
 } });
 const load = name => import(pathToFileURL(from.resolve(name)).href);
 

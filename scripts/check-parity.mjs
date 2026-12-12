@@ -1,3 +1,4 @@
+import localPackage from './local-package.cjs';
 // Compare Deep PTC with the official PTC preset on a real host composition: official dsh-base, the
 // official ptc preset and this plugin mounted side by side, in a throwaway home, with no model request.
 // Whatever is not a Deep PTC feature must match the official preset, including with third-party plugins
@@ -5,7 +6,7 @@
 //   PTC_RUNTIME_MODULES=/path/to/dsh/node_modules node scripts/check-parity.mjs
 import { registerHooks, createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -24,10 +25,8 @@ const useWsl = scenario === 'cards-wsl';
 const parentURL = pathToFileURL(path.join(modules, '__parity__.mjs')).href;
 registerHooks({ resolve(specifier, context, next) {
   if (scenario === 'own-row-fails' && specifier === 'dsh-deep-ptc-mode/guard') throw new Error('simulated: this row cannot load');
-  if (specifier === 'dsh-deep-ptc-mode') return next(pathToFileURL(path.join(stage, 'lib/index.mjs')).href, context);
-  if (specifier.startsWith('dsh-deep-ptc-mode/')) return next(pathToFileURL(path.join(stage, 'lib', `${specifier.split('/')[1]}.mjs`)).href, context);
   if (specifier.startsWith('@deepseek-ai/')) return next(specifier, { ...context, parentURL });
-  return next(specifier, context);
+  return next(localPackage(specifier) ?? specifier, context);
 } });
 const from = createRequire(path.join(modules, 'package.json'));
 const load = name => import(pathToFileURL(from.resolve(name)).href);
@@ -50,7 +49,7 @@ const patches = [
   { insert: [{ id: 'agent-preset-registry', name: '@deepseek-ai/dsh-agent-preset-registry', config: { default: 'ptc' } }] },
   ...declared('@deepseek-ai/dsh-web-app/presets/ptc.patch.yml'),
   { insert: [{ id: 'deep-ptc-settings', name: 'dsh-deep-ptc-mode', config: {
-    pluginLab: scenario === 'creative',
+    creativeMode: scenario === 'creative',
     environment: useWsl ? 'wsl' : process.platform === 'win32' ? 'powershell' : 'bash', wslDistribution: '',
     ...scenario === 'tool-overrides' ? {
       disabledShellTools: [process.platform === 'win32' ? 'pwsh' : 'bash'],
@@ -97,7 +96,18 @@ const view = async id => {
     commands: [...(await ctx.get('commands')?.list?.({ scope: lease.key, ...{} }) ?? [])].map(row => row.name).sort() };
 };
 const official = await view('ptc');
+// definitions(scope) includes conditional tools. Verify their actual eligibility
+// before excluding them from the unconditional official inventory.
 const globalPluginTools = new Set(['ui_card']);
+const ordinary = { id: 'ordinary', session: { id: 'ordinary', header: { agentPreset: 'ptc' },
+  seq: 0, inheritedEventCount: 0, snapshotEvents: () => [] } };
+for (const name of ['deep_group', 'virtual_dsh']) {
+  if (!official.tools.has(name)) continue;
+  const registration = ctx.tools.view(ordinary).registrations.get(name);
+  assert.equal(typeof registration?.when, 'function', name + ' needs a session predicate');
+  assert.equal(await registration.when({ agent: ordinary }), false, name + ' must stay out of ordinary PTC');
+  globalPluginTools.add(name);
+}
 const {toolDirectory}=await import('../lib/tools/official-names.mjs');
 const {parseOfficialPreset}=await import('../lib/preset/upstream.mjs');
 const officialRows=[];
@@ -124,10 +134,15 @@ if (scenario === 'creative' || scenario === 'deep-skills') {
   const skillsIn = async scope => (await ctx.skills.list({ scope, cwd: home })).map(row => row.name);
   const active = await skillsIn(deep.scope);
   const ordinary = await skillsIn(official.scope);
-  for (const name of ['deep-ptc-cards', 'deep-ptc-card-examples', 'deep-ptc-project-cards']) assert.ok(active.includes(name), name);
-  for (const name of ['agent-experience', 'cordis-composition-reference', 'cordis-plugin-development', 'editing-cordis-compositions'])
-    assert.equal(active.includes(name), enabled, name);
-  for (const id of ['dsh-operations', 'local-web-testing', 'frontend-design', 'primary-source-research', 'office-delivery', 'scientific-figures']) {
+  for (const name of ['deep-ptc-cards', 'deep-ptc-card-examples']) assert.ok(active.includes(name), name);
+  // The host moved its documentation to dsh-doc in rc.5. Check the installed
+  // directories, retaining coverage of installations with the older skill set.
+  const hostSkills = path.join(modules, '@deepseek-ai/dsh-agent-preset/skills');
+  const documentation = readdirSync(hostSkills, { withFileTypes: true }).filter(row => row.isDirectory());
+  assert.ok(documentation.length, 'host skills exist');
+  for (const { name } of documentation) assert.equal(active.includes(name), enabled, name);
+  const { PLUGIN_SKILLS } = await import('../lib/skill/plugin-skills.mjs');
+  for (const [id] of PLUGIN_SKILLS) {
     const name = 'deep-ptc-' + id;
     const loaded = await ctx.skills.get(name, { scope: deep.scope, cwd: home });
     assert.ok(loaded.content.length > 100 && loaded.resourceBase.kind === 'directory');
@@ -276,10 +291,17 @@ if (scenario === 'own-row-fails') {
 }
 
 assert.ok(deep.tools.has('project_cards'), 'the Deep PTC scope registers its project tool');
-const features = new Set(['deep_ptc_tools', 'project_cards']);
-const featureTools = new Set(['ask_user_question']);
+const features = new Set(['deep_ptc_tools', 'project_cards', 'ask_user', 'answer_subagent', 'task']);
+const featureTools = new Set(['ask_user_question', 'skill']);
 const externals = names(official.tools).filter(name => name.startsWith('misbehaving_'));
-assert.deepEqual(names(official.tools).filter(name => !deep.tools.has(name)), [], 'no official tool is missing');
+const skill = deep.tools.get('skill').parameters;
+const officialSkill = official.tools.get('skill').parameters;
+assert.deepEqual(skill.required, officialSkill.required);
+assert.deepEqual(skill.properties.name, officialSkill.properties.name);
+assert.equal(skill.properties.ref.type, 'string');
+assert.equal(skill.properties.offset.type, 'integer');
+assert.ok(official.tools.has('ask_user_question') && deep.tools.has('ask_user'), 'question cards replace the blocking question');
+assert.deepEqual(names(official.tools).filter(name => name !== 'ask_user_question' && !deep.tools.has(name)), [], 'no other official tool is missing');
 assert.deepEqual(names(deep.tools).filter(name => !official.tools.has(name) && !features.has(name)), [], 'no unexpected tool is added');
 for (const name of names(official.tools)) {
   if (featureTools.has(name)) continue;
@@ -290,7 +312,7 @@ for (const name of names(official.tools)) {
   assert.equal(right.description, left.description, `${name} keeps its official description`);
 }
 const hidden = names(deep.tools).filter(name => inSdk(official, name) && !inSdk(deep, name));
-assert.deepEqual(hidden.filter(name => !externals.includes(name)), [], 'official tools stay in the SDK');
+assert.deepEqual(hidden.filter(name => name !== 'ask_user_question' && !externals.includes(name)), [], 'official tools stay in the SDK');
 const persona = /^persona|^deep-ptc:|^tools:sdk$|^system-prompt:persona/u;
 const changed = [...official.sections].filter(([name, text]) => !persona.test(name) && deep.sections.has(name) && deep.sections.get(name) !== text).map(([name]) => name);
 const missing = [...official.sections.keys()].filter(name => !deep.sections.has(name));

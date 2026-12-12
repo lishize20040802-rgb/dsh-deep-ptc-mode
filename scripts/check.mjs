@@ -195,10 +195,12 @@ export function check(upstreamPath) {
   }
   const upstream = parseOfficialPreset(text.toString('utf8'));
   assert.equal(upstream.id, OFFICIAL_PRESET_ID);
-  const template = JSON.parse(readFileSync(new URL('lib/preset/preset.json', root), 'utf8'));
-  assert.deepEqual(deriveDeepPtc(template, { environment: 'wsl', wslDistribution: '' }, 'win32').preset,
-    deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '' }, 'win32').preset,
-    'bundled fallback snapshot is in sync with the pinned declaration');
+  if (upstreamPath === undefined) {
+    const template = JSON.parse(readFileSync(new URL('lib/preset/preset.json', root), 'utf8'));
+    assert.deepEqual(deriveDeepPtc(template, { environment: 'wsl', wslDistribution: '' }, 'win32').preset,
+      deriveDeepPtc(upstream, { environment: 'wsl', wslDistribution: '' }, 'win32').preset,
+      'bundled fallback snapshot is in sync with the pinned declaration');
+  }
 
   let environmentsChecked = 0;
   for (const platform of ['win32', 'darwin', 'linux']) {
@@ -215,7 +217,7 @@ export function check(upstreamPath) {
   }
   return {
     version: manifest.version,
-    verifiedUpstream: provenance.verifiedUpstream,
+    ...(upstreamPath === undefined ? { verifiedUpstream: provenance.verifiedUpstream } : { declaration: String(upstreamPath) }),
     officialTopLevelRows: upstream.plugins.length,
     personaWords: (personaFrom().prefix + ' ' + personaFrom().suffix).split(/\s+/u).length,
     environmentsChecked,

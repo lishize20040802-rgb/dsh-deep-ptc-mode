@@ -670,3 +670,15 @@ test('a detached or unwritable mirror target never fails the project card comman
   await install(failing.ctx, failing.records, { store: failing.store });
   await assert.rejects(projectToolDefinition().execute({ action: 'write', card: 'features', items: ['x'] }, { agent: { session: failing.live } }), /EACCES/u);
 });
+
+test('two pending edits based on the same version cannot silently overwrite each other', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'dpt-project-queue-'));
+  const store = createProjectStore({ sidecar: join(root, 'history.json') });
+  const file = store.fileAt(root);
+  const edit = text => writeCard(blankDoc(), { title: 'Rules', items: [text] }, at).doc;
+  const first = store.saveCard(file, edit('first'), null);
+  const stale = store.saveCard(file, edit('second'), null);
+  await first;
+  await assert.rejects(stale, { code: 'PROJECT_CARDS_CONFLICT' });
+  assert.equal(store.read(file).doc.cards[0].items[0].text, 'first');
+});

@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
@@ -453,4 +454,20 @@ test('the interface is driven with a browser already on the machine', () => {
   const edge = join('X', 'Microsoft', 'Edge', 'Application', 'msedge.exe');
   assert.equal(findBrowser({ env: { ProgramFiles: 'X' }, platform: 'win32', exists: file => file === edge }), edge);
   assert.equal(findBrowser({ env: {}, platform: 'linux', exists: () => true }), undefined);
+});
+
+test('a virtual launcher error becomes a recoverable failure', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dpt-launch-'));
+  const child = new EventEmitter();
+  const api = createApi({ stateFile: join(dir, 'state.json'), spawn: () => child });
+  try {
+    api.start();
+    child.emit('error', new Error('mock launch failure'));
+    assert.equal(api.status().state, 'failed');
+    assert.match(api.status().error, /mock launch failure/);
+    assert.equal(api.start().state, 'preparing');
+  } finally {
+    api.close();
+    removeTree(dir);
+  }
 });

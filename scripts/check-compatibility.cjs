@@ -39,7 +39,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
   await mount(Prompt, {});
   await mount(Web);
   await mount(ToolRuntime, {});
-  const {applyOfficial:loadWithRollback}=await local('host');
+  const {applyOfficial:loadWithRollback}=await local('core/host');
   const rollback=await loadWithRollback(root,pathToFileURL(path.join(__dirname,'fixtures','partial-apply-plugin.mjs')).href,{fail:false},child=>child,{fail:true});
   assert.equal(root.tools.definitions().filter(def=>def.name==='partial_apply_probe').length,1,'fallback must dispose partial registrations');
   await rollback.dispose();
@@ -47,7 +47,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
 
   await mount((await load('@deepseek-ai/dsh-commands')).default);
   await mount((await load('@deepseek-ai/dsh-session-projection')).default);
-  const { applyOfficial } = await local('host');
+  const { applyOfficial } = await local('core/host');
   await applyOfficial(root, pathToFileURL(path.join(__dirname, 'fixtures', 'class-tool-provider.mjs')).href, undefined, child => child);
   await mount(await load('@deepseek-ai/dsh-tool-executor-native'));
   // An official tool the profile composes outside the PTC preset, loaded by the real loader.
@@ -68,7 +68,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
   const other = { id: 'other-test', ctx: root, session: Session.create('other-test') };
   for (let i = 0; i < 100 && !root.tools.get('web_fetch', agent); i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.ok(root.tools.get('web_fetch', agent), 'the official plugin must actually mount');
-  const { isOfficialTool } = await local('tool-policy');
+  const { isOfficialTool } = await local('tools/tool-policy');
   assert.ok(isOfficialTool(root.tools.get('class_official_probe', agent)), 'class-style official tools retain declaration provenance');
   const controller = new AbortController();
   const admission = () => root.tools.resolve({ agent, modelSelection: { provider: 'test' }, signal: controller.signal });
@@ -83,7 +83,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
   extension.deepPtc={provider:'test-extension'};
   const removeExtension = root.tools.register(extension);
   const before = root.tools.schemas(agent);
-  const observer = root.plugin(await local('tool-compatibility'), { preferences: [{ preferred: 'extension_fetch', fallback: ['web_fetch'] }], officialModules: [{ name: '@deepseek-ai/dsh-tool-web' }] });
+  const observer = root.plugin(await local('tools/tool-compatibility'), { preferences: [{ preferred: 'extension_fetch', fallback: ['web_fetch'] }], officialModules: [{ name: '@deepseek-ai/dsh-tool-web' }] });
   await observer;
   for (let i = 0; i < 100 && !root.tools.get('deep_ptc_tools', agent); i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.ok(root.tools.get('deep_ptc_tools', agent), 'directory mounted');
@@ -143,7 +143,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
     async get() { skillBodiesRead++; throw new Error('Discovery must not read skill bodies'); }
   }
   await mount(TestSkills);
-  const { markOfficialTool } = await local('tool-policy');
+  const { markOfficialTool } = await local('tools/tool-policy');
   const removeSkill = root.tools.register(markOfficialTool(defineTool({ name: 'skill', description: 'Test official skill loader',
     parameters: { name: {type:'string',required:true} }, output: {schema:{type:'string'},render:(_args,value)=>[{type:'text',text:value}]},
     execute: () => 'skill instructions' }), '@deepseek-ai/dsh-tool-skill'));
@@ -165,7 +165,7 @@ const local = name => import(pathToFileURL(path.join(__dirname, '..', 'lib', nam
   const ptcFiber = scoped.ctx.plugin(await load('@deepseek-ai/dsh-tool-executor-ptc'));
   await ptcFiber;
   const { renderToolsSdk } = await load('@deepseek-ai/dsh-tool-executor-ptc');
-  const { toolSchema } = await local('tool-catalog');
+  const { toolSchema } = await local('tools/tool-catalog');
   const ptcStep = await root.tools.resolve({ agent: ptcAgent, modelSelection: {provider:'test'}, signal: controller.signal });
   const fullSdk = renderToolsSdk(root.tools.definitions(ptcAgent, ptcStep).map(toolSchema));
   const compactAssembly = await root.systemPrompt.assemble({scope:ptcAgent,toolSet:ptcStep});

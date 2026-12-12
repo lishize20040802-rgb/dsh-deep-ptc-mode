@@ -1,3 +1,4 @@
+import { updateFile } from '../lib/core/file-updates.mjs';
 // Writes to the stores must survive the moment Windows holds the target open (an antivirus scan or the
 // indexer right after the previous write) and still fail on a real error.
 import assert from 'node:assert/strict';
@@ -53,3 +54,20 @@ test('atomicWrite rides out the lock, and leaves no temporary file when it gives
   }
 });
 
+
+test('a transient lock yields to other files while preserving same-file order', async () => {
+  const release = Promise.withResolvers();
+  const calls = [];
+  let locked = true;
+  const first = updateFile('a', () => {
+    if (locked) throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+    calls.push('a1');
+  }, { platform: 'win32', wait: () => release.promise });
+  const second = updateFile('a', () => calls.push('a2'));
+  await updateFile('b', () => calls.push('b'));
+  assert.deepEqual(calls, ['b']);
+  locked = false;
+  release.resolve();
+  await Promise.all([first, second]);
+  assert.deepEqual(calls, ['b', 'a1', 'a2']);
+});
