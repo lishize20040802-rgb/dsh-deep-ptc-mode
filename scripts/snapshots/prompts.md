@@ -2113,29 +2113,6 @@ Post or update a card in the conversation: a header, up to 6 blocks (display: st
               "pause"
             ],
             "description": "Reply buttons only: pressing it means \"wait for me\" — execution stays on hold until the user resumes it."
-          },
-          "keep": {
-            "type": "boolean",
-            "description": "Deprecated and ignored: every button settles the card after one press. Post a new card when the action may be needed again."
-          }
-        }
-      }
-    },
-    "stop": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "Legacy single button; prefer actions.",
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "command": {
-          "type": "string"
-        },
-        "schedules": {
-          "type": "array",
-          "items": {
-            "type": "string"
           }
         }
       }
@@ -2624,7 +2601,7 @@ Create the display or interactive card as soon as the evidence or decision is re
   - `reply` sends the user's choice back to you as their next message: `true` for a default summary, or a template such as "部署方案选 {plan}".
   - `effect: "pause"` on a reply button (no `run`) means "wait for me": pressing it puts execution on hold, and the task does not continue by itself until the user resumes it from the panel. Use it for every "I'll test / review / do it myself first" button.
   - `{name}` in a command or reply is replaced by that choice/field value. Field values are time/date/number only; option values are shell-inert tokens you declare; a multiple choice fills in space-separated values. Free text never reaches a command.
-  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card; `keep` is accepted but ignored.
+  - Every button settles the card after one press and shows the outcome. When the action may be needed again, post a new card.
   - Item tones (neutral, success, warn, danger) mark state only.
 
 ## Choosing the form
@@ -2846,7 +2823,7 @@ A card is shown to the user as soon as it is posted and stays in the conversatio
 | Information or a decision the user must provide before you continue | an `ask_user` question card (single choice, multiple choice or text; mark the recommended option) | Post it last; your next step starts with the answer |
 | The user chooses among results you show | `ui_card` with a `choice` block and a button with `reply` | Same as above: wait for the choice |
 | Show results, progress or status | `ui_card` display blocks, no buttons | Keep working |
-| A safe action the user may trigger later (stop a service, rerun) | `ui_card` with a `run` button, plus `keep` when needed | Waits like a question until the first action or the close |
+| A safe action the user may trigger later (stop a service, rerun) | `ui_card` with a `run` button | Waits like a question until the first action or the close |
 
 Answers arrive as `[Card answer: …]` messages and button choices as `[Card button: …]`. Never assume an answer: work that changes files or runs commands is refused while a card waits.
 
