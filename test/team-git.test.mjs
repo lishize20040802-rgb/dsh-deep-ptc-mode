@@ -120,7 +120,7 @@ test('Git delivery freezes the commit; branch moves, uncommitted files and other
   assert.equal(remote.ok, true);
   assert.equal(h.service.stateOf(h.session).items.W2.deliveries[0].git.objects, 'missing');
   // The non-owner view hides local paths.
-  assert.doesNotMatch(JSON.stringify(h.service.view(h.session, 'x-beta')), new RegExp(root.replaceAll('\\', '\\\\\\\\').slice(0, 20)));
+  assert.doesNotMatch(JSON.stringify(h.service.view(h.session, 'x-beta')), new RegExp(root.slice(0, 20).replaceAll('\\', '\\\\')));
 });
 
 test('trial merge separates overlap from conflict, covers rename, delete and binary, and leaves the repository untouched (G03)', async t => {
