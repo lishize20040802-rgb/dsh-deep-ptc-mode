@@ -91,7 +91,7 @@ const view = async id => {
   await sleep(500);
   const assembly = await ctx.systemPrompt.assemble({ scope: lease.key });
   const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? '';
-  return { scope: lease.key, tools: new Map(ctx.tools.definitions(lease.key).map(tool => [tool.name, tool])), assembly, sdk,
+  return { scope: lease.key, tools: new Map(ctx.tools.selectBaseRoot(lease.key).bindings(lease.key).map(tool => [tool.name, tool])), assembly, sdk,
     sections: new Map(assembly.sections.map(section => [section.name, section.text])),
     commands: [...(await ctx.get('commands')?.list?.({ scope: lease.key, ...{} }) ?? [])].map(row => row.name).sort() };
 };
@@ -103,7 +103,7 @@ const ordinary = { id: 'ordinary', session: { id: 'ordinary', header: { agentPre
   seq: 0, inheritedEventCount: 0, snapshotEvents: () => [] } };
 for (const name of ['deep_group', 'virtual_dsh']) {
   if (!official.tools.has(name)) continue;
-  const registration = ctx.tools.view(ordinary).registrations.get(name);
+  const registration = ctx.tools.registered(name, ordinary);
   assert.equal(typeof registration?.when, 'function', name + ' needs a session predicate');
   assert.equal(await registration.when({ agent: ordinary }), false, name + ' must stay out of ordinary PTC');
   globalPluginTools.add(name);
@@ -220,9 +220,14 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
       const assembled = await ctx.systemPrompt.assemble({ agent, scope: agent, signal });
       assert.ok(assembled.sections.some(section => section.text.includes('Before each run_code')), 'the mounted persona requires visible progress');
       assert.match(assembled.sections.find(section => section.name === 'deep-ptc:conversation-cards')?.text ?? '', /Proactively use ui_card/u);
-      return assembled.sections.find(section => section.name === 'deep-ptc:project-cards')?.text ?? '';
+      return {
+        rules: assembled.sections.find(section => section.name === 'deep-ptc:project-cards')?.text ?? '',
+        cards: assembled.contexts.find(context => context.name === 'deep-ptc:project-cards-state')?.text ?? '',
+      };
     };
-    assert.match(await assembleProject(), /Start setup yourself/u);
+    const initialProject = await assembleProject();
+    assert.match(initialProject.rules, /The workspace’s project cards/u);
+    assert.equal(initialProject.cards, '', 'no setup note before the user asks for setup');
     const run = async (name, payload) => (await ctx.commands.execute(agent, `/${name} ${JSON.stringify(payload)}`, [], signal)).result;
     if (scenario === 'guide') {
       const panel = () => ctx.sessionProjections.snapshot(agent.session, ['deepPtcProject']).values.deepPtcProject?.guide;
@@ -274,8 +279,10 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
     const { proposal } = await project.execute({ action: 'propose', card: 'rules', items: [{ id: 'R1', text: 'Use the isolated test workspace' }] }, { agent });
     assert.equal((await run(PROJECT_COMMAND, { op: 'approve', proposal })).kind, 'success');
     assert.match(readFileSync(cardsFile, 'utf8'), /Use the isolated test workspace/u);
-    assert.match(await assembleProject(), /Use the isolated test workspace/u);
-    assert.doesNotMatch(await assembleProject(), /Start setup yourself/u);
+    const populatedProject = await assembleProject();
+    assert.match(populatedProject.rules, /The workspace’s project cards/u);
+    assert.match(populatedProject.cards, /Use the isolated test workspace/u);
+    assert.doesNotMatch(populatedProject.cards, /Start setup yourself/u);
     console.log(`ok  real host card command (${useWsl ? 'WSL' : expectedShell}), host policy denial, and project proposal approval`);
   } finally {
     await dispose();
@@ -292,6 +299,9 @@ if (scenario === 'own-row-fails') {
 
 assert.ok(deep.tools.has('project_cards'), 'the Deep PTC scope registers its project tool');
 const features = new Set(['deep_ptc_tools', 'project_cards', 'ask_user', 'answer_subagent', 'task']);
+const optionalTools = new Set(['schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view', 'todo_write',
+  'document_render', 'document_convert', 'document_recalculate']);
+const optionalSections = new Set(['tool:schedule', 'tool:todo', 'tool:document']);
 const featureTools = new Set(['ask_user_question', 'skill']);
 const externals = names(official.tools).filter(name => name.startsWith('misbehaving_'));
 const skill = deep.tools.get('skill').parameters;
@@ -301,10 +311,10 @@ assert.deepEqual(skill.properties.name, officialSkill.properties.name);
 assert.equal(skill.properties.ref.type, 'string');
 assert.equal(skill.properties.offset.type, 'integer');
 assert.ok(official.tools.has('ask_user_question') && deep.tools.has('ask_user'), 'question cards replace the blocking question');
-assert.deepEqual(names(official.tools).filter(name => name !== 'ask_user_question' && !deep.tools.has(name)), [], 'no other official tool is missing');
+assert.deepEqual(names(official.tools).filter(name => name !== 'ask_user_question' && !optionalTools.has(name) && !deep.tools.has(name)), [], 'no other official tool is missing');
 assert.deepEqual(names(deep.tools).filter(name => !official.tools.has(name) && !features.has(name)), [], 'no unexpected tool is added');
 for (const name of names(official.tools)) {
-  if (featureTools.has(name)) continue;
+  if (featureTools.has(name) || optionalTools.has(name)) continue;
   const left = official.tools.get(name);
   const right = deep.tools.get(name);
   assert.deepEqual(right.parameters, left.parameters, `${name} keeps its official parameters`);
@@ -315,7 +325,7 @@ const hidden = names(deep.tools).filter(name => inSdk(official, name) && !inSdk(
 assert.deepEqual(hidden.filter(name => name !== 'ask_user_question' && !externals.includes(name)), [], 'official tools stay in the SDK');
 const persona = /^persona|^deep-ptc:|^tools:sdk$|^system-prompt:persona/u;
 const changed = [...official.sections].filter(([name, text]) => !persona.test(name) && deep.sections.has(name) && deep.sections.get(name) !== text).map(([name]) => name);
-const missing = [...official.sections.keys()].filter(name => !deep.sections.has(name));
+const missing = [...official.sections.keys()].filter(name => !optionalSections.has(name) && !deep.sections.has(name));
 assert.deepEqual(missing, [], 'no official prompt section is lost');
 console.log(`ok  ${names(official.tools).length} shared tools: same names, parameters and descriptions except ${[...featureTools]}`);
 console.log(`ok  shared tools present in the SDK; prompt sections differing: ${JSON.stringify(changed)}`);
