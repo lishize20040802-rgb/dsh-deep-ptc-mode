@@ -459,6 +459,9 @@ test('the interface is driven with a browser already on the machine', () => {
 test('a virtual launcher error becomes a recoverable failure', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dpt-launch-'));
   const child = new EventEmitter();
+  // The subject is launcher error handling, not CLI discovery: name a file that exists on every host.
+  const previous = process.env.DSH_DESKTOP_CLI;
+  process.env.DSH_DESKTOP_CLI = process.execPath;
   const api = createApi({ stateFile: join(dir, 'state.json'), spawn: () => child });
   try {
     api.start();
@@ -468,6 +471,8 @@ test('a virtual launcher error becomes a recoverable failure', () => {
     assert.equal(api.start().state, 'preparing');
   } finally {
     api.close();
+    if (previous === undefined) delete process.env.DSH_DESKTOP_CLI;
+    else process.env.DSH_DESKTOP_CLI = previous;
     removeTree(dir);
   }
 });
