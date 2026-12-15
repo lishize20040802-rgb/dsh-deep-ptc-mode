@@ -1297,6 +1297,11 @@
       "ptcRuntime"
     ],
     "tools/ptc-root.mjs:name": "deep-ptc-program-registry",
+    "tools/ptc-spill-limit.mjs:DEFAULT_MAX_INLINE_TOKENS": 3500,
+    "tools/ptc-spill-limit.mjs:inject": [
+      "tools"
+    ],
+    "tools/ptc-spill-limit.mjs:name": "deep-ptc-run-code-spill-limit",
     "tools/tool-catalog.mjs:DIRECTORY_TOOL": "deep_ptc_tools",
     "tools/tool-catalog.mjs:RESET_COMMAND": "deep-ptc-reset-tools",
     "tools/tool-catalog.mjs:STATE_EVENT": "plugin:dsh-deep-ptc-mode/tool-state",
@@ -1335,7 +1340,8 @@
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json",
     "./creative-tool": "./lib/creative/creative-tool.mjs",
-    "./ptc-root": "./lib/tools/ptc-root.mjs"
+    "./ptc-root": "./lib/tools/ptc-root.mjs",
+    "./ptc-spill-limit": "./lib/tools/ptc-spill-limit.mjs"
   },
   "failures": [
     "executor: the installed Harness provides no module undefined"
@@ -1605,6 +1611,13 @@
           "id": "tool-plugin-market",
           "name": "@deepseek-ai/dsh-plugin-market/tools",
           "disabled": true
+        },
+        {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
         },
         {
           "id": "tool-compatibility",
@@ -1997,6 +2010,13 @@
           "disabled": true
         },
         {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
+        },
+        {
           "id": "tool-compatibility",
           "name": "dsh-deep-ptc-mode/tool-compatibility",
           "config": {
@@ -2380,6 +2400,13 @@
           "id": "tool-plugin-market",
           "name": "@deepseek-ai/dsh-plugin-market/tools",
           "disabled": true
+        },
+        {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
         },
         {
           "id": "tool-compatibility",
@@ -2773,6 +2800,13 @@
           "disabled": true
         },
         {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
+        },
+        {
           "id": "tool-compatibility",
           "name": "dsh-deep-ptc-mode/tool-compatibility",
           "config": {
@@ -3162,6 +3196,13 @@
           "id": "tool-plugin-market",
           "name": "@deepseek-ai/dsh-plugin-market/tools",
           "disabled": true
+        },
+        {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
         },
         {
           "id": "tool-compatibility",
@@ -3555,6 +3596,13 @@
           "disabled": true
         },
         {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
+        },
+        {
           "id": "tool-compatibility",
           "name": "dsh-deep-ptc-mode/tool-compatibility",
           "config": {
@@ -3940,6 +3988,13 @@
           "disabled": true
         },
         {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
+        },
+        {
           "id": "tool-compatibility",
           "name": "dsh-deep-ptc-mode/tool-compatibility",
           "config": {
@@ -4323,6 +4378,13 @@
           "id": "tool-plugin-market",
           "name": "@deepseek-ai/dsh-plugin-market/tools",
           "disabled": true
+        },
+        {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
         },
         {
           "id": "tool-compatibility",
@@ -4716,6 +4778,13 @@
           "disabled": true
         },
         {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
+        },
+        {
           "id": "tool-compatibility",
           "name": "dsh-deep-ptc-mode/tool-compatibility",
           "config": {
@@ -5099,6 +5168,13 @@
           "id": "tool-plugin-market",
           "name": "@deepseek-ai/dsh-plugin-market/tools",
           "disabled": true
+        },
+        {
+          "id": "ptc-spill-limit",
+          "name": "dsh-deep-ptc-mode/ptc-spill-limit",
+          "config": {
+            "maxInlineTokens": 3500
+          }
         },
         {
           "id": "tool-compatibility",
@@ -5745,6 +5821,7 @@
         "@deepseek-ai/dsh-tool-document",
         "@deepseek-ai/dsh-plugin-manager/tools",
         "@deepseek-ai/dsh-plugin-market/tools",
+        "dsh-deep-ptc-mode/ptc-spill-limit",
         "dsh-deep-ptc-mode/tool-compatibility",
         "dsh-deep-ptc-mode/question-tool",
         "dsh-deep-ptc-mode/project-tool",

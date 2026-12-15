@@ -91,7 +91,7 @@ const view = async id => {
   await sleep(500);
   const assembly = await ctx.systemPrompt.assemble({ scope: lease.key });
   const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? '';
-  return { scope: lease.key, tools: new Map(ctx.tools.definitions(lease.key).map(tool => [tool.name, tool])), assembly, sdk,
+  return { scope: lease.key, tools: new Map(ctx.tools.selectBaseRoot(lease.key).bindings(lease.key).map(tool => [tool.name, tool])), assembly, sdk,
     sections: new Map(assembly.sections.map(section => [section.name, section.text])),
     commands: [...(await ctx.get('commands')?.list?.({ scope: lease.key, ...{} }) ?? [])].map(row => row.name).sort() };
 };
@@ -103,7 +103,7 @@ const ordinary = { id: 'ordinary', session: { id: 'ordinary', header: { agentPre
   seq: 0, inheritedEventCount: 0, snapshotEvents: () => [] } };
 for (const name of ['deep_group', 'virtual_dsh']) {
   if (!official.tools.has(name)) continue;
-  const registration = ctx.tools.view(ordinary).registrations.get(name);
+  const registration = ctx.tools.registered(name, ordinary);
   assert.equal(typeof registration?.when, 'function', name + ' needs a session predicate');
   assert.equal(await registration.when({ agent: ordinary }), false, name + ' must stay out of ordinary PTC');
   globalPluginTools.add(name);
