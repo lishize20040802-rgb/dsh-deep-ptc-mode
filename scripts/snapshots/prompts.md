@@ -470,8 +470,7 @@ Work that the user asks for runs on a task card: goals, constraints, acceptance 
 
 <!-- piece: Context deep-ptc:project-cards-state (index) — deep-ptc -->
 ````text
-# Project cards (<workspace>\PROJECT-CARDS.md) — setup state
-This project has no setting cards. Start setup yourself in your first visible reply, even on a small task. Before inspecting files, ask one concrete project question alongside your first progress sentence, or offer a grounded setting for confirmation. In chat use a nonblocking ui_card reply when available. In the setup panel ask in panel text. Save the open question with project_cards setup (status guiding, summary containing the question) or propose a grounded draft. If the user explicitly defers, record status deferred. Continue independent work while awaiting their answer.
+(empty)
 ````
 
 <!-- piece: Context deep-ptc:project-cards-state (index) — subagent -->

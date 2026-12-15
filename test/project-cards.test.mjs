@@ -133,8 +133,12 @@ test('the prompt carries only the latest version, with editing rights by mode', 
   assert.match(plain, /read-only/u);
   assert.doesNotMatch(plain, /project_cards propose/u);
   assert.equal(promptText(undefined, { deep: false }), '', 'nothing for other modes without cards');
-  assert.match(promptText(undefined, { deep: true }), /first visible reply, even on a small task/u);
-  assert.match(promptText({ cards: doc.cards.filter(card => card.kind === 'features') }, { deep: true }), /Start setup yourself/u);
+  assert.equal(promptCards(undefined, { deep: true }), '', 'no setup note until the user enters a setup state');
+  assert.equal(promptCards({ cards: [] }, { deep: true }), '', 'an empty card list stays an empty snapshot');
+  assert.doesNotMatch(promptText(undefined, { deep: true }), /Start setup yourself/u);
+  const featuresOnly = promptCards({ cards: doc.cards.filter(card => card.kind === 'features') }, { deep: true });
+  assert.match(featuresOnly, /— current version; it replaces earlier project card snapshots/u);
+  assert.doesNotMatch(featuresOnly, /Start setup yourself/u);
   assert.doesNotMatch(deep, /Start setup yourself/u);
 });
 
@@ -183,7 +187,7 @@ test('a nested workspace reads and writes its own cards, never its parent’s', 
   assert.match(cardsContextText(host.ctx, store, { agent: { session: parent } }), /前端 React 18/u);
   const kidCards = cardsContextText(host.ctx, store, { agent: { session: kid } });
   assert.equal(kidCards.includes('前端 React 18'), false, 'the nested workspace does not inherit the parent cards');
-  assert.equal(kidCards.includes(join(child, PROJECT_FILE)), true, 'the snapshot names the nested workspace file');
+  assert.equal(kidCards, '', 'an empty nested workspace has no card snapshot or setup note');
   const run = payload => host.handlers.get(PROJECT_COMMAND)({ agent: { session: kid }, rawInput: JSON.stringify(payload) });
   await run({ op: 'refresh' });
   assert.equal(host.state.get(kid).path, join(child, PROJECT_FILE));

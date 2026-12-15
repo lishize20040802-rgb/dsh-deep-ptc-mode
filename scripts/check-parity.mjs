@@ -220,9 +220,14 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
       const assembled = await ctx.systemPrompt.assemble({ agent, scope: agent, signal });
       assert.ok(assembled.sections.some(section => section.text.includes('Before each run_code')), 'the mounted persona requires visible progress');
       assert.match(assembled.sections.find(section => section.name === 'deep-ptc:conversation-cards')?.text ?? '', /Proactively use ui_card/u);
-      return assembled.sections.find(section => section.name === 'deep-ptc:project-cards')?.text ?? '';
+      return {
+        rules: assembled.sections.find(section => section.name === 'deep-ptc:project-cards')?.text ?? '',
+        cards: assembled.contexts.find(context => context.name === 'deep-ptc:project-cards-state')?.text ?? '',
+      };
     };
-    assert.match(await assembleProject(), /Start setup yourself/u);
+    const initialProject = await assembleProject();
+    assert.match(initialProject.rules, /The workspace’s project cards/u);
+    assert.equal(initialProject.cards, '', 'no setup note before the user asks for setup');
     const run = async (name, payload) => (await ctx.commands.execute(agent, `/${name} ${JSON.stringify(payload)}`, [], signal)).result;
     if (scenario === 'guide') {
       const panel = () => ctx.sessionProjections.snapshot(agent.session, ['deepPtcProject']).values.deepPtcProject?.guide;
@@ -274,8 +279,10 @@ if (scenario === 'cards' || scenario === 'guide' || useWsl) {
     const { proposal } = await project.execute({ action: 'propose', card: 'rules', items: [{ id: 'R1', text: 'Use the isolated test workspace' }] }, { agent });
     assert.equal((await run(PROJECT_COMMAND, { op: 'approve', proposal })).kind, 'success');
     assert.match(readFileSync(cardsFile, 'utf8'), /Use the isolated test workspace/u);
-    assert.match(await assembleProject(), /Use the isolated test workspace/u);
-    assert.doesNotMatch(await assembleProject(), /Start setup yourself/u);
+    const populatedProject = await assembleProject();
+    assert.match(populatedProject.rules, /The workspace’s project cards/u);
+    assert.match(populatedProject.cards, /Use the isolated test workspace/u);
+    assert.doesNotMatch(populatedProject.cards, /Start setup yourself/u);
     console.log(`ok  real host card command (${useWsl ? 'WSL' : expectedShell}), host policy denial, and project proposal approval`);
   } finally {
     await dispose();

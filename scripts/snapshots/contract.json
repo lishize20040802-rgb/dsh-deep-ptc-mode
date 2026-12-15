@@ -341,13 +341,19 @@
     "environment/guard.mjs:name": "deep-ptc-reachability-guard",
     "environment/host-shells.mjs:discoveredShells": [
       {
-        "id": "path:C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "id": "path:C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
         "label": "Windows PowerShell 5.1",
-        "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "path": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "family": "powershell"
+      },
+      {
+        "id": "path:C:\\Users\\John\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe",
+        "label": "PowerShell 7 (Microsoft Store)",
+        "path": "C:\\Users\\John\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe",
         "family": "powershell"
       }
     ],
-    "environment/host-shells.mjs:sshClient": "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
+    "environment/host-shells.mjs:sshClient": "C:\\WINDOWS\\System32\\OpenSSH\\ssh.exe",
     "environment/jobs-tool.mjs:inject": [],
     "environment/jobs-tool.mjs:name": "deep-ptc-tool-jobs",
     "environment/reachable.mjs:YIELD_GRACE_MS": 2000,
