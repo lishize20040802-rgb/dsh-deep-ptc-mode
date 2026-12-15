@@ -115,6 +115,7 @@ const CONFIG = {
   environment: 'auto', wslDistribution: '', shellExecutable: '', pluginLab: false, foregroundSeconds: 30,
   toolCompatibility: true, toolPreferences: [], compactToolCatalog: true, hostPlatform: process.platform,
   presetCompat: true, presetFallback: 'ptc', presetSupport: {}, disabledShellTools: [], toolOverrides: [],
+  disabledToolRows: ['tool-document', 'tool-schedule', 'tool-todo'], disabledTools: [],
   conversationCards: true, projectCards: true, taskBrief: true, deepSleep: true, deepGroup: true, mobileCards: true,
   notifySound: true, notifyDone: true, notifyPopup: 'always', notifyVolume: 70, notifyCardSound: 'default',
   notifyDoneSound: 'default', notifyHost: 'client', shellChoices: [], sshClient: '', sshHosts: [],
@@ -182,6 +183,7 @@ async function collect() {
   const upstream = parseOfficialPreset(readFileSync(new URL(`test/fixtures/ptc-${provenance.verifiedUpstream}.patch.yml`, root), 'utf8'));
   const settingsFor = (environment, platform) => ({ environment, wslDistribution: '', shellExecutable: platform === 'win32' && environment === 'bash' ? 'C:/niubash/bash.exe' : '',
     pluginLab: false, foregroundSeconds: 30, toolCompatibility: true, toolPreferences: [], compactToolCatalog: true, disabledShellTools: [], toolOverrides: [],
+    disabledToolRows: ['tool-document', 'tool-schedule', 'tool-todo'], disabledTools: [],
     projectCards: true, conversationCards: true, taskBrief: true, deepSleep: true, safeMode: false, executors: BASE_SNAPSHOT,
     sshGuidance: sshGuidance({ environment: environment === 'auto' ? (platform === 'win32' ? 'powershell' : platform === 'darwin' ? 'zsh' : 'bash') : environment, client: '', hosts: [] }) });
   contract.presets = {};

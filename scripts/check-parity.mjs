@@ -36,6 +36,20 @@ const schema = yaml.JSON_SCHEMA.extend(JsExpr);
 const declared = file => yaml.load(readFileSync(path.join(modules, file), 'utf8'), { schema });
 const fixture = name => pathToFileURL(path.join(stage, 'scripts', 'fixtures', name)).href;
 
+// A declaration passed as a programmatic patch has no document base, so its `!!js` expressions would
+// resolve from the throwaway home. Pin the one expression that names an installed directory.
+const skillDirectory = path.join(path.dirname(from.resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills');
+function pinSkillDirectory(rows) {
+  for (const row of rows ?? []) {
+    if (row?.id === 'skill-filesystem' && row.config) row.config = { ...row.config, customSkillDirs: [skillDirectory] };
+    if (Array.isArray(row?.config)) pinSkillDirectory(row.config);
+    if (Array.isArray(row?.config?.plugins)) pinSkillDirectory(row.config.plugins);
+  }
+  return rows;
+}
+const officialPatch = declared('@deepseek-ai/dsh-web-app/presets/ptc.patch.yml');
+for (const layer of officialPatch) pinSkillDirectory(layer.insert);
+
 const config = path.join(home, 'cordis.yml');
 writeFileSync(config, '[]\n');
 const extra = {
@@ -47,7 +61,7 @@ assert.ok(extra, `unknown scenario ${scenario}`);
 const patches = [
   ...declared('@deepseek-ai/dsh-base/cordis.patch.yml'),
   { insert: [{ id: 'agent-preset-registry', name: '@deepseek-ai/dsh-agent-preset-registry', config: { default: 'ptc' } }] },
-  ...declared('@deepseek-ai/dsh-web-app/presets/ptc.patch.yml'),
+  ...officialPatch,
   { insert: [{ id: 'deep-ptc-settings', name: 'dsh-deep-ptc-mode', config: {
     creativeMode: scenario === 'creative',
     environment: useWsl ? 'wsl' : process.platform === 'win32' ? 'powershell' : 'bash', wslDistribution: '',

@@ -200,6 +200,9 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   // @client features
   const { FEATURE_OF_KIND, featureTree, useFeatures } = createFeatures({ React });
 
+  // @client tool-toggles
+  const { toggleRow, toggleTool, toggleTools, isOfficialDefault, officialDefaults } = createToolToggles();
+
   // The host command's outcome, reduced to an error text or nothing.
   function commandError(result, t) {
     if (result?.ok === false) return result.error?.message ?? 'failed';
@@ -321,7 +324,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SessionPanelSection, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
   // @client settings-page
-  const { Card, SettingsPage, SettingsIcon } = createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement });
+  const { Card, SettingsPage, SettingsIcon } = createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement, toggleRow, toggleTool, toggleTools, isOfficialDefault, officialDefaults });
 
   // When this conversation's model starts the virtual DSH, the user gets to see it: it opens in the right
   // sidebar once, when it runs, if the conversation is on screen.

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { availableEnvironments, deriveDeepPtc, personaFrom, PRESET_META, presetDescription, SHELL_ROWS, STATUS_SEPARATOR, SHELL_TOOLS, walkRows } from '../lib/preset/model.mjs';
+import { DEFAULT_DISABLED_TOOL_ROWS, normalizeDisabledToolRows } from '../lib/tools/tool-lists.mjs';
 import { OFFICIAL_PACKAGE, OFFICIAL_PRESET_ID, parseOfficialPreset } from '../lib/preset/upstream.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -72,6 +73,9 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
 
   const derivedRows = flatten(preset.plugins);
   const upstreamRows = flatten(upstream.plugins);
+  const disabledRows = new Set(normalizeDisabledToolRows(
+    more.disabledToolRows === undefined ? DEFAULT_DISABLED_TOOL_ROWS : more.disabledToolRows,
+  ));
   const ids = derivedRows.filter(row => typeof row.id === 'string').map(row => row.id);
   assert.equal(new Set(ids).size, ids.length, 'preset row ids are unique across the tree');
   const derivedById = new Map(derivedRows.filter(row => typeof row.id === 'string').map(row => [row.id, row]));
@@ -118,14 +122,6 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
     }
     const candidate = derivedById.get(row.id) ?? derivedRows.find(item => item.name === row.name || item.config?.upstream === row.name);
     assert.ok(candidate, `official row ${row.id ?? row.name} is missing from the derived preset`);
-    if (['tool-schedule', 'tool-todo', 'tool-document'].includes(row.id)) {
-      // Low-use official tools stay declared and disabled until the profile opts in.
-      const option = { 'tool-schedule': 'scheduleTools', 'tool-todo': 'todoTools', 'tool-document': 'documentTools' }[row.id];
-      const { disabled, ...rest } = candidate;
-      assert.deepEqual(rest, row, `official optional row ${row.id} keeps its declaration`);
-      assert.equal(disabled === true, more[option] !== true, `official optional row ${row.id} follows ${option}`);
-      continue;
-    }
     if (row.name === '@deepseek-ai/dsh-tool-registry-ptc') {
       assert.deepEqual(candidate, { ...row, name: 'dsh-deep-ptc-mode/ptc-root' });
       continue;
@@ -137,6 +133,16 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
       for (const key of Object.keys(officialConfig)) {
         assert.deepEqual(candidate.config?.options?.[key], officialConfig[key], `${row.id} keeps official config ${key}`);
       }
+      const questionsOn = more.conversationCards !== false && more.questionCards !== false;
+      const wrappedDisabled = disabledRows.has(row.id) || (row.id === 'tool-ask-user' && questionsOn);
+      assert.equal(candidate.disabled === true, wrappedDisabled, `wrapped row ${row.id} follows its switches`);
+      continue;
+    }
+    if (row.group !== true && disabledRows.has(row.id)) {
+      // The tool manager only flips disabled; the declaration and config stay official.
+      const { disabled, ...rest } = candidate;
+      assert.deepEqual(rest, row, `disabled official row ${row.id} keeps its declaration`);
+      assert.equal(disabled, true, `disabled official row ${row.id} is marked disabled`);
       continue;
     }
     if (row.group === true) {
@@ -153,6 +159,8 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
     assert.equal(execution.length, 1, 'one isolated execution group');
     const [executor, terminal] = execution[0].config.filter(row => !String(row.id).startsWith('execution'));
     assert.ok(executor && terminal, 'executor and terminal rows');
+    assert.equal(terminal.disabled === true, disabledRows.has(terminal.id),
+      `the terminal row follows disabledToolRows for ${terminal.id}`);
     const kind = environment === 'powershell' || (environment === 'auto' && platform === 'win32') ? 'pwsh' : 'bash';
     const officialTool = upstreamRows.find(row => SHELL_TOOLS[kind].ids.includes(row.id) || SHELL_TOOLS[kind].names.includes(row.name));
     assert.equal(terminal.config.upstream, officialTool?.name, `terminal loads the official ${kind} tool`);

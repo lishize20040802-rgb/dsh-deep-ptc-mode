@@ -82,6 +82,7 @@ ${DARK} .dpt-card{--dpt-card-fill:var(--dsw-static-neutral-850,#1a1f29)}
 .dpt-settings .dpt-skill-desc{margin:3px 0 0;font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-secondary,#475467);white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 .dpt-settings .dpt-skill-filter{width:100%;max-width:100%;box-sizing:border-box;margin-top:8px;padding:6px 8px;font-size:12px;border:1px solid var(--dpt-line);border-radius:8px;background:transparent;color:inherit}
 .dpt-side-note[data-tone="ok"]{color:var(--dsw-alias-state-success-primary,#0f7a4f)}
+.dpt-side-note[data-tone="warn"]{color:var(--dsw-alias-state-warn-primary,#b45309)}
 .dpt-side-note[data-tone="error"]{color:var(--dsw-alias-state-error-primary,#c4321f)}
 .dpt-agents-list{list-style:none;margin:0;padding:0;overflow:visible;min-height:0}
 .dpt-agent{display:flex;align-items:flex-start;gap:10px;width:100%;box-sizing:border-box;padding:7px 8px 7px calc(8px + var(--dpt-depth,0) * 14px);border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color 120ms}

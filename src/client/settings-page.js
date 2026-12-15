@@ -1,7 +1,7 @@
 // Settings → Deep PTC: the plugin manager card and four modules (basic, skills,
 // cards, Deep Group) with their sections: environment card, notices, appearance, capsule and panel placement,
 // diagnostics, the skill list and the card switches.
-export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement }) {
+export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects, getEffectsChoice, subscribeEffects, toggleEffects, diagnostics, SkillSwitch, skillSummary, SoundSettings, useFormValue, useFeatures, allowedEnvironments, shellLabel, PLACEMENTS, LOCATIONS, BETTER, PANEL, usePanel, useCompactComposer, resolvePlacement, toggleRow, toggleTool, toggleTools, isOfficialDefault, officialDefaults }) {
   function Card({ view, form, t }) {
     const subscribe = React.useCallback(listener => form.subscribe(listener), [form]);
     const read = React.useCallback(() => form.getSnapshot(), [form]);
@@ -296,11 +296,170 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       h('p', { className: 'dpt-side-note' }, t('skillsHiddenNote')));
   }
 
-  // The settings page in three modules. Only the active panel is visible; the others stay mounted so
-  // an unsaved environment draft and the skill filter survive a switch.
-  const SETTINGS_TABS = ['basic', 'skills', 'cards', 'group'];
+  // Tools: official preset rows and external (plugin/MCP) groups. Every switch writes the two
+  // volatile config lists through the settings form, so a change publishes a new preset generation.
+  const TOOLS_API = '/deep-ptc/tools/list';
 
-  const SETTINGS_TAB_LABEL = { basic: 'settingsTabBasic', skills: 'settingsTabSkills', cards: 'settingsTabCards', group: 'settingsTabGroup' };
+  function ToolsSettingsSection({ form, t, tf }) {
+    const [data, setData] = React.useState(null);
+    const [failed, setFailed] = React.useState(false);
+    const [busy, setBusy] = React.useState('');
+    const [coreOpen, setCoreOpen] = React.useState(false);
+    const storedRows = useFormValue(form, 'disabledToolRows');
+    const storedTools = useFormValue(form, 'disabledTools');
+    const disabledToolRows = Array.isArray(storedRows) ? storedRows : (data?.state?.disabledToolRows ?? []);
+    const disabledTools = Array.isArray(storedTools) ? storedTools : (data?.state?.disabledTools ?? []);
+    const writable = form !== undefined && form?.getSnapshot?.()?.writable !== false;
+
+    React.useEffect(() => {
+      let live = true;
+      if (typeof fetch !== 'function') { setFailed(true); return undefined; }
+      fetch(TOOLS_API).then(response => {
+        if (!response.ok) throw new Error('list failed');
+        return response.json();
+      }).then(value => { if (live) setData(value); })
+        .catch(() => { if (live) { setFailed(true); setData({ official: [], thirdParty: [], mcp: [], state: { disabledToolRows: [], disabledTools: [] } }); } });
+      return () => { live = false; };
+    }, []);
+
+    const current = () => ({ disabledToolRows, disabledTools });
+    async function save(next, key) {
+      if (!writable || form === undefined) return;
+      setBusy(key); setFailed(false);
+      try {
+        const ok = await form.mutate([
+          { op: 'set', path: ['disabledToolRows'], value: next.disabledToolRows },
+          { op: 'set', path: ['disabledTools'], value: next.disabledTools },
+        ], form.getSnapshot().revision);
+        if (!ok) throw new Error('Configuration was rejected');
+      } catch { setFailed(true); } finally { setBusy(''); }
+    }
+    const locked = !writable || busy !== '';
+
+    const rowState = row => {
+      const names = row.tools.map(tool => tool.name);
+      const rowOff = disabledToolRows.includes(row.id);
+      const off = names.filter(name => disabledTools.includes(name)).length;
+      const total = names.length;
+      const visible = rowOff ? 0 : total - off;
+      return { names, rowOff, total, visible,
+        // A multi-tool row's master switch tracks whether the module is loaded; a single-tool row's
+        // switch is the tool switch itself.
+        on: total > 1 ? !rowOff : (!rowOff && visible === total),
+        partial: !rowOff && total > 1 && visible > 0 && visible < total };
+    };
+    const groupState = group => {
+      const names = group.tools.map(tool => tool.name);
+      const visible = names.filter(name => !disabledTools.includes(name)).length;
+      const allOn = names.length > 0 && visible === names.length;
+      return { names, total: names.length, visible, allOn, partial: visible > 0 && !allOn };
+    };
+
+    function clickRow(row) {
+      const state = rowState(row);
+      if (row.tools.length === 1) {
+        const toolName = row.tools[0].name;
+        void save(toggleTool(current(), { rowId: row.id, toolName, rowToolNames: [toolName], on: state.visible === 0 }), 'row:' + row.id);
+      } else {
+        void save(toggleRow(current(), row.id, state.names, state.rowOff), 'row:' + row.id);
+      }
+    }
+    function clickTool(row, tool) {
+      const state = rowState(row);
+      const visible = !state.rowOff && !disabledTools.includes(tool.name);
+      void save(toggleTool(current(), { rowId: row.id, toolName: tool.name, rowToolNames: state.names, on: !visible }), 'tool:' + tool.name);
+    }
+    function clickGroup(group) {
+      const state = groupState(group);
+      void save(toggleTools(current(), state.names, !state.allOn), 'group:' + group.id);
+    }
+
+    function officialRow(row) {
+      const state = rowState(row);
+      const single = row.tools.length === 1;
+      const title = single ? `${row.title} · ${row.tools[0].name}` : row.title;
+      return h('div', { className: 'dpt-side-section', key: 'row:' + row.id },
+        h('div', { className: 'dpt-side-label' },
+          h('span', null, title),
+          h(SkillSwitch, { on: state.on, label: title, disabled: locked, onChange: () => { clickRow(row); } })),
+        row.description ? h('p', { className: 'dpt-side-note' }, row.description) : null,
+        state.partial ? h('p', { className: 'dpt-side-note' }, tf(t, 'toolsEnabled', { on: state.visible, total: state.total })) : null,
+        row.promptHint && state.partial ? h('p', { className: 'dpt-side-note' }, t('toolsPartialHint')) : null,
+        row.tools.length > 1 ? h('ul', { className: 'dpt-skill-list', style: { paddingLeft: '18px' } }, ...row.tools.map(tool => h('li', { key: tool.name, className: 'dpt-skill-row' },
+          h('div', { className: 'dpt-skill-main' },
+            h('div', { className: 'dpt-skill-name' }, h('code', null, tool.name)),
+            tool.description ? h('p', { className: 'dpt-skill-desc' }, tool.description) : null),
+          h(SkillSwitch, { on: !state.rowOff && !disabledTools.includes(tool.name), label: tool.name, disabled: locked,
+            onChange: () => { clickTool(row, tool); } })))) : null);
+    }
+
+    function externalRow(group) {
+      const state = groupState(group);
+      return h('div', { className: 'dpt-side-section', key: 'group:' + group.id },
+        h('div', { className: 'dpt-side-label' },
+          h('span', null, group.title, group.onDemand ? h('span', { className: 'dpt-skill-source' }, t('toolsMcpOnDemand')) : null),
+          h(SkillSwitch, { on: state.allOn, label: group.title, disabled: locked, onChange: () => { clickGroup(group); } })),
+        group.description ? h('p', { className: 'dpt-side-note' }, group.description) : null,
+        state.partial ? h('p', { className: 'dpt-side-note' }, tf(t, 'toolsEnabled', { on: state.visible, total: state.total })) : null,
+        h('ul', { className: 'dpt-skill-list' }, ...group.tools.map(tool => h('li', { key: tool.name, className: 'dpt-skill-row' },
+          h('div', { className: 'dpt-skill-main' },
+            h('div', { className: 'dpt-skill-name' }, h('code', null, tool.name)),
+            tool.description ? h('p', { className: 'dpt-skill-desc' }, tool.description) : null),
+          h(SkillSwitch, { on: !disabledTools.includes(tool.name), label: tool.name, disabled: locked,
+            onChange: () => {
+              const next = disabledTools.includes(tool.name)
+                ? toggleTools(current(), [tool.name], true) : toggleTools(current(), [tool.name], false);
+              void save(next, 'tool:' + tool.name);
+            } })))));
+    }
+
+    if (data === null) {
+      return h(React.Fragment, null,
+        failed ? h('p', { className: 'dpt-side-note', role: 'alert' }, t('toolsFailed')) : h('p', { className: 'dpt-side-note' }, t('toolsLoading')));
+    }
+    const official = Array.isArray(data.official) ? data.official : [];
+    const external = [...(Array.isArray(data.thirdParty) ? data.thirdParty : []), ...(Array.isArray(data.mcp) ? data.mcp : [])];
+    const core = official.filter(row => row.core);
+    const ordinary = official.filter(row => !row.core);
+    const coreDisabled = core.filter(row => {
+      const names = row.tools.map(tool => tool.name);
+      return disabledToolRows.includes(row.id) || (names.length > 0 && names.every(name => disabledTools.includes(name)));
+    }).length;
+    return h(React.Fragment, null,
+      h('div', { className: 'dpt-settings-row' },
+        h('div', null,
+          h('p', { className: 'dpt-side-note' }, t('toolsHint')),
+          h('p', { className: 'dpt-side-note', 'data-tone': 'warn' },
+            t('toolsWarningBefore'),
+            h('strong', null, t('toolsRestoreDefaults')),
+            t('toolsWarningAfter'))),
+        h('button', { type: 'button', className: 'dpt-btn', disabled: locked || isOfficialDefault(current()),
+          onClick: () => { void save(officialDefaults(), 'reset'); } }, t('toolsResetDefaults'))),
+      !writable ? h('p', { className: 'dpt-side-note' }, t('readOnly')) : null,
+      failed ? h('p', { className: 'dpt-side-note', role: 'alert' }, t('toolsFailed')) : null,
+      h('section', { 'aria-label': t('toolsOfficialSection') },
+        h('h3', null, t('toolsOfficialSection')),
+        ordinary.length === 0 ? h('p', { className: 'dpt-side-note' }, t('toolsEmpty')) : null,
+        ...ordinary.map(officialRow)),
+      external.length > 0 ? h('section', { 'aria-label': t('toolsExternalSection') },
+        h('h3', null, t('toolsExternalSection')),
+        ...external.map(externalRow)) : null,
+      core.length > 0 ? h('section', { 'aria-label': t('toolsCore') },
+        h('div', { className: 'dpt-settings-row', style: { justifyContent: 'flex-start', gap: '8px' } },
+          h('h3', { style: { margin: 0 } }, t('toolsCore')),
+          h('button', { type: 'button', className: 'dpt-btn', 'aria-expanded': coreOpen,
+            onClick: () => setCoreOpen(!coreOpen) }, t(coreOpen ? 'toolsCoreCollapse' : 'toolsCoreExpand'))),
+        h('p', { className: 'dpt-side-note', 'data-tone': 'error' }, t('toolsCoreHint')),
+        !coreOpen && coreDisabled > 0 ? h('p', { className: 'dpt-side-note' }, tf(t, 'toolsCoreDisabled', { count: coreDisabled })) : null,
+        coreOpen ? h(React.Fragment, null,
+          ...core.map(officialRow)) : null) : null);
+  }
+
+  // The settings page's modules. Only the active panel is visible; the others stay mounted so
+  // an unsaved environment draft and the skill filter survive a switch.
+  const SETTINGS_TABS = ['basic', 'skills', 'tools', 'cards', 'group'];
+
+  const SETTINGS_TAB_LABEL = { basic: 'settingsTabBasic', skills: 'settingsTabSkills', tools: 'settingsTabTools', cards: 'settingsTabCards', group: 'settingsTabGroup' };
 
   function SettingsTabs({ tab, onChange, t }) {
     const refs = React.useRef([]);
@@ -464,6 +623,7 @@ export function createSettingsPage({ React, h, tf, appearancePlugin, getEffects,
       h(SettingsTabs, { tab, onChange: setTab, t }),
       h(SettingsPanel, { id: 'basic', tab }, h(BasicSettings, { form, t })),
       h(SettingsPanel, { id: 'skills', tab }, h(SkillsSettingsSection, { form, t })),
+      h(SettingsPanel, { id: 'tools', tab }, h(ToolsSettingsSection, { form, t, tf })),
       h(SettingsPanel, { id: 'cards', tab }, h(CardsSettingsSection, { form, t })),
       h(SettingsPanel, { id: 'group', tab }, form ? h(React.Fragment, null, h(Ratings, { form, t }),
         h(GroupCliPathsSection, { form, t })) : h('p', null, t('readOnly'))));
