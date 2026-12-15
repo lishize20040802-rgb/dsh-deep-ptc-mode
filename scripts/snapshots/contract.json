@@ -1431,7 +1431,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -1569,7 +1570,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -1589,7 +1591,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -1818,7 +1821,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -1956,7 +1960,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -1976,7 +1981,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -2200,7 +2206,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -2338,7 +2345,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -2358,7 +2366,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -2588,7 +2597,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -2726,7 +2736,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -2746,7 +2757,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -2976,7 +2988,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -3114,7 +3127,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -3134,7 +3148,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -3364,7 +3379,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -3502,7 +3518,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -3522,7 +3539,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -3746,7 +3764,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -3884,7 +3903,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -3904,7 +3924,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -4128,7 +4149,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -4266,7 +4288,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -4286,7 +4309,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -4516,7 +4540,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -4654,7 +4679,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -4674,7 +4700,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",
@@ -4898,7 +4925,8 @@
         },
         {
           "id": "tool-schedule",
-          "name": "@deepseek-ai/dsh-tool-schedule"
+          "name": "@deepseek-ai/dsh-tool-schedule",
+          "disabled": true
         },
         {
           "id": "skill-filesystem",
@@ -5036,7 +5064,8 @@
           "name": "@deepseek-ai/dsh-tool-todo",
           "config": {
             "allowParallelInProgress": true
-          }
+          },
+          "disabled": true
         },
         {
           "id": "tool-web",
@@ -5056,7 +5085,8 @@
         },
         {
           "id": "tool-document",
-          "name": "@deepseek-ai/dsh-tool-document"
+          "name": "@deepseek-ai/dsh-tool-document",
+          "disabled": true
         },
         {
           "id": "tool-plugin-manager",

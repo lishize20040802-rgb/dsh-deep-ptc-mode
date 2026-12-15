@@ -118,6 +118,14 @@ export function assertDerivation(upstream, preset, { environment = 'wsl', wslDis
     }
     const candidate = derivedById.get(row.id) ?? derivedRows.find(item => item.name === row.name || item.config?.upstream === row.name);
     assert.ok(candidate, `official row ${row.id ?? row.name} is missing from the derived preset`);
+    if (['tool-schedule', 'tool-todo', 'tool-document'].includes(row.id)) {
+      // Low-use official tools stay declared and disabled until the profile opts in.
+      const option = { 'tool-schedule': 'scheduleTools', 'tool-todo': 'todoTools', 'tool-document': 'documentTools' }[row.id];
+      const { disabled, ...rest } = candidate;
+      assert.deepEqual(rest, row, `official optional row ${row.id} keeps its declaration`);
+      assert.equal(disabled === true, more[option] !== true, `official optional row ${row.id} follows ${option}`);
+      continue;
+    }
     if (row.name === '@deepseek-ai/dsh-tool-registry-ptc') {
       assert.deepEqual(candidate, { ...row, name: 'dsh-deep-ptc-mode/ptc-root' });
       continue;

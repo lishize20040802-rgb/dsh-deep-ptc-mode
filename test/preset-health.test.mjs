@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyDiagnosis } from '../lib/preset/preset-health.mjs';
 import { deriveDeepPtc, presetDescription, PRESET_META } from '../lib/preset/model.mjs';
+import { settingsOf } from '../lib/core/settings.mjs';
 import snapshot from '../lib/preset/preset.json' with { type: 'json' };
+
+const flatten = rows => rows.flatMap(row => row?.group === true ? flatten(row.config ?? []) : [row]);
 
 test('only failed rows count against the preset; waiting rows are kept', () => {
   assert.deepEqual(classifyDiagnosis(undefined), { failed: [], pending: [] });
@@ -27,4 +30,44 @@ test('the published name and description are language-neutral status text', () =
 test('safe mode publishes its reason', () => {
   const { preset } = deriveDeepPtc(snapshot, { environment: 'powershell', safeMode: true, safeModeReason: 'tool-jobs (m): boom' }, 'win32');
   assert.equal(preset.description, 'Deep PTC · 安全模式 Safe mode: tool-jobs (m): boom');
+});
+
+test('schedule, todo and document stay disabled by default without touching core rows', () => {
+  const { preset } = deriveDeepPtc(snapshot, { environment: 'powershell' }, 'win32');
+  const rows = new Map(preset.plugins.map(row => [row.id, row]));
+  for (const id of ['tool-schedule', 'tool-todo', 'tool-document']) {
+    assert.equal(rows.get(id)?.disabled, true, `${id} is off by default`);
+  }
+  const original = new Map(snapshot.plugins.map(row => [row.id, row]));
+  for (const id of ['delegation', 'tool-fs']) {
+    assert.deepEqual(rows.get(id), original.get(id), `${id} keeps its official declaration`);
+  }
+  assert.ok(flatten(preset.plugins).some(row => row.name === 'dsh-deep-ptc-mode/terminal'), 'the selected shell row is still published');
+  assert.deepEqual(rows.get('tool-todo')?.config, { allowParallelInProgress: true }, 'the disabled row keeps its config');
+});
+
+test('an explicit switch restores the row and its official config', () => {
+  const { preset } = deriveDeepPtc(snapshot, {
+    environment: 'powershell', scheduleTools: true, todoTools: true, documentTools: true,
+  }, 'win32');
+  const rows = new Map(preset.plugins.map(row => [row.id, row]));
+  for (const id of ['tool-schedule', 'tool-todo', 'tool-document']) {
+    assert.equal(rows.get(id)?.disabled, undefined, `${id} is on when its switch is true`);
+  }
+  assert.deepEqual(rows.get('tool-todo')?.config, { allowParallelInProgress: true });
+});
+
+test('the optional tool switches reach the preset settings', () => {
+  const values = {
+    environment: 'powershell', wslDistribution: '', shellExecutable: '', foregroundSeconds: 30,
+    toolCompatibility: true, toolPreferences: [], compactToolCatalog: true, disabledShellTools: [], toolOverrides: [],
+    conversationCards: true, questionCards: true, taskSystem: true,
+    scheduleTools: true, todoTools: false, documentTools: false,
+  };
+  const config = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { get: () => value }]));
+  config.surface = { get: () => 'desktop' };
+  const settings = settingsOf({ logger: { warn() {} } }, config);
+  assert.equal(settings.scheduleTools, true);
+  assert.equal(settings.todoTools, false);
+  assert.equal(settings.documentTools, false);
 });

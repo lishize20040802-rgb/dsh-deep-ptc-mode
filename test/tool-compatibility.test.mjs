@@ -350,6 +350,7 @@ test('official rows stay exactly as declared; only the feature rows are wrapped'
   for (const row of preset.plugins) {
     if (row.id === 'tool-skill') { assert.equal(row.disabled, true, 'the official skill row is disabled for the skill manager'); continue; }
     if (row.id === 'command-goal' || row.id === 'tool-goal') { assert.deepEqual(row, { ...original.get(row.id), disabled: true }, 'the task system replaces goal'); continue; }
+    if (['tool-schedule', 'tool-todo', 'tool-document'].includes(row.id)) { assert.deepEqual(row, { ...original.get(row.id), disabled: true }, 'low-use official tools are off by default'); continue; }
     if (row.id === 'tool-registry-ptc') { assert.deepEqual(row, { ...original.get(row.id), name: 'dsh-deep-ptc-mode/ptc-root' }); continue; }
     if (!original.has(row.id) || ['persona', 'tool-bash', 'tool-pwsh', 'tool-jobs', 'tool-ask-user'].includes(row.id)) continue;
     assert.deepEqual(row, original.get(row.id));
