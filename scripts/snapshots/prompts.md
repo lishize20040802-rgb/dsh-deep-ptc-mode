@@ -259,6 +259,36 @@ When implemented features (F) exist: before changing a feature, cite the relevan
 (empty)
 ````
 
+<!-- piece: Section deep-ptc:ptc-output (ptc-root) — deep-ptc -->
+````text
+## Keep run_code output compact
+
+- Read freely inside the sandbox, but reduce raw data in JS before calling `inspect(...)`. Keep full `tools.read` bodies, shell `stdout.text`, CSVs, diffs, and multi-file loops in variables; inspect counts, anomalies, or targeted slices instead of dumping whole files or per-item OK logs.
+- Target <= 4,000 chars (~100 lines) per `run_code` output. For large files or tables, inspect structure first (line count, headers, match line numbers, short sample), then slice only the needed range.
+- For long unstructured docs that require reading rather than filtering, delegate to a subagent (when available) to return a concise summary instead of printing the full text.
+- For local changes to an existing file, use `tools.edit` instead of rewriting the whole file with `tools.write`.
+````
+
+<!-- piece: Section deep-ptc:ptc-output (ptc-root) — subagent -->
+````text
+## Keep run_code output compact
+
+- Read freely inside the sandbox, but reduce raw data in JS before calling `inspect(...)`. Keep full `tools.read` bodies, shell `stdout.text`, CSVs, diffs, and multi-file loops in variables; inspect counts, anomalies, or targeted slices instead of dumping whole files or per-item OK logs.
+- Target <= 4,000 chars (~100 lines) per `run_code` output. For large files or tables, inspect structure first (line count, headers, match line numbers, short sample), then slice only the needed range.
+- For long unstructured docs that require reading rather than filtering, delegate to a subagent (when available) to return a concise summary instead of printing the full text.
+- For local changes to an existing file, use `tools.edit` instead of rewriting the whole file with `tools.write`.
+````
+
+<!-- piece: Section deep-ptc:ptc-output (ptc-root) — ptc -->
+````text
+## Keep run_code output compact
+
+- Read freely inside the sandbox, but reduce raw data in JS before calling `inspect(...)`. Keep full `tools.read` bodies, shell `stdout.text`, CSVs, diffs, and multi-file loops in variables; inspect counts, anomalies, or targeted slices instead of dumping whole files or per-item OK logs.
+- Target <= 4,000 chars (~100 lines) per `run_code` output. For large files or tables, inspect structure first (line count, headers, match line numbers, short sample), then slice only the needed range.
+- For long unstructured docs that require reading rather than filtering, delegate to a subagent (when available) to return a concise summary instead of printing the full text.
+- For local changes to an existing file, use `tools.edit` instead of rewriting the whole file with `tools.write`.
+````
+
 <!-- piece: Section deep-ptc:reachability (guard) — deep-ptc -->
 ````text
 ## Reachability is enforced by the runtime

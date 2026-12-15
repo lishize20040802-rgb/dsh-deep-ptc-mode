@@ -5286,6 +5286,13 @@
       "required": null
     },
     {
+      "name": "deep-ptc:ptc-output",
+      "owner": "ptc-root",
+      "order": 5001,
+      "interpolate": false,
+      "required": null
+    },
+    {
       "name": "deep-ptc:reachability",
       "owner": "guard",
       "order": 10195,

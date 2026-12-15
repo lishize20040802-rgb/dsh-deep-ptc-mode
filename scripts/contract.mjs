@@ -69,6 +69,7 @@ function standInHost(record, owner) {
     systemPrompt: {
       section: row => { record.sections.push({ owner, row }); return done; },
       context: row => { record.contexts.push({ owner, row }); return done; },
+      getSectionOrder: name => ({ PTC_ONLY: 800, TOOLS_SDK: 5000 })[name],
     },
     tools: {
       register: definition => { record.tools.push({ owner, definition }); return done; },
